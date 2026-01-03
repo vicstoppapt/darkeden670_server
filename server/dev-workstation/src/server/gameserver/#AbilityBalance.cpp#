@@ -1,0 +1,632 @@
+m //////////////////////////////////////////////////////////////////////////////
+// Filename    : AbilityBalance.cpp
+// Written By  : Å±ÅËÅºÅ∫ÅπÅŒ
+// Description :
+// Å∞Å¢ Å≈Å©Å∏ÅÆÅ√Åƒ Å∫Å∞Å∑ÅŒ Å¥Å…Å∑Å¬ÅƒÅ°Å∏Å¶ Å∞ÅËÅªÅÍÅ«ÅœÅ¥Å¬ Å«Å‘ÅºÅˆÅµÅÈÅ¿Åª Å∏ÅÅæÅ∆Å≥ÅıÅ¿Å∫ Å∆ÅƒÅ¿ÅœÅ¿ÅÃÅ¥ÅŸ.
+//////////////////////////////////////////////////////////////////////////////
+
+#include "AbilityBalance.h"
+#include "Slayer.h"
+#include "Vampire.h"
+#include "Ousters.h"
+#include "Monster.h"
+#include "ItemUtil.h"
+#include "Properties.h"
+#include "VariableManager.h"
+#include "Zone.h"
+#include "skill/SkillHandler.h"
+
+#include "GamePlayer.h"
+#include "Gpackets/GCStatusCurrentHP.h"
+
+// Å¿ÅÃÅ∞Å≈ ÅπÅŸÅ≤ÅÓÅ∏ÅÈ Slayer::load(), Vampire::load(), Ousters::load() ÅøÅ°ÅºÅ≠
+// maxHPÅ∏Å¶ Å∞ÅËÅªÅÍÅ«ÅÿÅºÅ≠ ÅºÅ≥Å¡Å§Å«ÅÿÅ¡Å÷Å¥Å¬ Å∫ÅŒÅ∫Å–ÅµÅµ ÅπÅŸÅ≤Å„Å¡Å‡ÅæÅﬂ Å«Å—Å¥ÅŸ. by sigi.
+HP_t computeHP(Creature::CreatureClass CClass, BASIC_ATTR* pAttr, int enhance)
+{
+	Assert(pAttr != NULL);
+
+	HP_t   maxHP = 0;
+	double CSTR   = pAttr->nSTR;
+	double CDEX   = pAttr->nDEX;
+	double CINT   = pAttr->nINT;
+	double CLEVEL = pAttr->nLevel;
+	Item* pWeapon = pAttr->pWeapon;
+
+	if (CClass == Creature::CREATURE_CLASS_SLAYER)
+	{
+		maxHP = (int)(CSTR*2.00);
+
+#ifndef __CHINA_SERVER__
+		if ( pWeapon != NULL )
+		{
+			switch ( pWeapon->getItemClass() )
+			{
+				case Item::ITEM_CLASS_SWORD:
+					maxHP += pAttr->pDomainLevel[SKILL_DOMAIN_SWORD];
+					break;
+				case Item::ITEM_CLASS_BLADE:
+					maxHP += pAttr->pDomainLevel[SKILL_DOMAIN_BLADE];
+					break;
+				case Item::ITEM_CLASS_CROSS:
+					maxHP += pAttr->pDomainLevel[SKILL_DOMAIN_HEAL];
+					break;
+				case Item::ITEM_CLASS_MACE:
+					maxHP += pAttr->pDomainLevel[SKILL_DOMAIN_ENCHANT];
+					break;
+				case Item::ITEM_CLASS_AR:
+				case Item::ITEM_CLASS_SMG:
+				case Item::ITEM_CLASS_SR:
+				case Item::ITEM_CLASS_SG:
+					maxHP += pAttr->pDomainLevel[SKILL_DOMAIN_GUN];
+					break;
+				default:
+					break;
+			}
+		}
+#endif
+
+		maxHP = getPercentValue( maxHP, g_pVariableManager->getVariable(SLAYER_HP_RATIO) );
+		maxHP = min((int)maxHP, SLAYER_MAX_HP);
+	}
+	else if (CClass == Creature::CREATURE_CLASS_VAMPIRE)
+	{
+		maxHP = (int)(CSTR*2.00 + CINT + CDEX + CLEVEL);
+		maxHP = getPercentValue( maxHP, g_pVariableManager->getVariable(VAMPIRE_HP_RATIO) );
+		maxHP = min((int)maxHP, VAMPIRE_MAX_HP);
+		//cout << "STR:" << CSTR << " DEX/2:" << (int)(CDEX/2) << " INT:" << CINT << " LEV:" << CLEVEL << " HPMAX:" << maxHP << endl;
+	}
+	// ÅæÅ∆ÅøÅÏÅΩÅ∫Å≈ÅÕÅΩÅ∫ Å√ÅﬂÅ∞Å° by bezz 2003.04.22
+	else if (CClass == Creature::CREATURE_CLASS_OUSTERS)
+	{
+		maxHP = (int)(CSTR*1.50 + CINT/2.00 + CDEX + CLEVEL );
+		maxHP = getPercentValue( maxHP, g_pVariableManager->getVariable(OUSTERS_HP_RATIO) );
+		maxHP = min((int)maxHP, OUSTERS_MAX_HP);
+	}
+	else if (CClass == Creature::CREATURE_CLASS_MONSTER)
+	{
+		maxHP = (int)(CSTR*(2.00 + CLEVEL/100.0));
+		maxHP += getPercentValue(maxHP, enhance);
+		maxHP = getPercentValue( maxHP, g_pVariableManager->getVariable(MONSTER_HP_RATIO) );
+		maxHP = min((int)maxHP, MONSTER_MAX_HP);
+//		maxHP = min((int)maxHP, 20000);
+	}
+
+	if ( g_pConfig->hasKey("Hardcore") && g_pConfig->getPropertyInt("Hardcore")!=0 )
+	{
+		maxHP *= 3;
+	}
+
+	return maxHP;
+}
+
+HP_t computeTestModeHP(Creature* pCreature, BASIC_ATTR* pAttr, int enhance)
+{
+	Assert( pCreature != NULL );
+	Assert(pAttr != NULL);
+
+	HP_t   maxHP = 0;
+	double CSTR   = pAttr->nSTR;
+	double CDEX   = pAttr->nDEX;
+	double CINT   = pAttr->nINT;
+	double CLEVEL = pAttr->nLevel;
+	Item* pWeapon = pAttr->pWeapon;
+
+	// 2006.09.25 HP Å∞Å¯ÅΩÅƒ ÅºÅˆÅ¡Å§
+	if ( pCreature->isSlayer() )
+	{
+		Slayer* pSlayer = dynamic_cast<Slayer*>(pCreature);
+		Assert( pSlayer != NULL );
+
+		SkillDomainType_t domain = pSlayer->getHighestSkillDomain();
+
+		switch ( domain )
+		{
+			case SKILL_DOMAIN_BLADE:
+			case SKILL_DOMAIN_SWORD:
+				{
+					maxHP = (int)(CSTR*3.00);
+//					maxHP += pSlayer->getSkillDomainLevel( domain );
+					maxHP += (pSlayer->getSkillDomainLevel( domain ) + pSlayer->getAdvancementClassLevel()) * 5;
+//					2007 02 26 ÅºÅˆÅ¡Å§
+//					maxHP += (pSlayer->getSkillDomainLevel( domain ) + pSlayer->getAdvancementClassLevel()) * 4;
+				}
+				break;
+			case SKILL_DOMAIN_GUN:
+				{
+					maxHP = (int)(CSTR*2.00);
+					maxHP += (pSlayer->getSkillDomainLevel( domain ) + pSlayer->getAdvancementClassLevel()) * 4;
+				}
+				break;
+			case SKILL_DOMAIN_HEAL:
+			case SKILL_DOMAIN_ENCHANT:
+				{
+//					maxHP = (int)(CSTR*2.50);
+					maxHP = (int)(CSTR*2.00);
+//					maxHP += pSlayer->getSkillDomainLevel( domain );
+					maxHP += (pSlayer->getSkillDomainLevel( domain ) + pSlayer->getAdvancementClassLevel()) * 4;
+				}
+				break;
+			default:
+				Assert(false);
+				break;
+		}
+
+		maxHP = getPercentValue( maxHP, g_pVariableManager->getVariable(SLAYER_HP_RATIO) );
+		maxHP = min((int)maxHP, SLAYER_MAX_HP);
+	}
+	else if ( pCreature->isVampire() )
+	{
+		maxHP = (int)(CSTR*3.00 + CINT + CDEX + CLEVEL);
+//		2007 02 26 ÅºÅˆÅ¡Å§
+//		maxHP = (int)(CSTR*5.00 + CINT + CDEX + CLEVEL);
+		// DB attrinfo Å≈Å◊Å¿ÅÃÅ∫ÅÌÅøÅ° VAMPIRE_HP_RATIO ÅºÅˆÅƒÅ° Å»ÅÆÅ¿ÅŒ ÅπÅŸÅ∂Å˜
+		maxHP = getPercentValue( maxHP, g_pVariableManager->getVariable(VAMPIRE_HP_RATIO) );
+		maxHP = min((int)maxHP+10, VAMPIRE_MAX_HP);
+//		2007 02 26 ÅºÅˆÅ¡Å§
+//		maxHP = min((int)maxHP, VAMPIRE_MAX_HP);
+	}
+	else if ( pCreature->isOusters() )
+	{
+		Ousters* pOusters = dynamic_cast<Ousters*>(pCreature);
+		Assert( pOusters != NULL );
+
+		if ( pWeapon != NULL && pWeapon->getItemClass() == Item::ITEM_CLASS_OUSTERS_CHAKRAM )
+		{
+//			maxHP = (int)(CSTR*2.50 + CINT + CDEX + CLEVEL );
+			maxHP = (int)(CSTR*3.00 + CINT + CDEX + (CLEVEL + pOusters->getAdvancementClassLevel()) );
+//			2007 02 26 ÅºÅˆÅ¡Å§
+//			maxHP = (int)(CSTR*5.00 + CINT + CDEX + (CLEVEL + pOusters->getAdvancementClassLevel()) );
+		}
+		else
+		{
+//			maxHP = (int)(CSTR*1.50 + CINT / 2  + CDEX + CLEVEL );
+			maxHP = (int)(CSTR*2.40 + CINT + CDEX + (CLEVEL + pOusters->getAdvancementClassLevel()));
+		}
+		maxHP = getPercentValue( maxHP, g_pVariableManager->getVariable(OUSTERS_HP_RATIO) );
+//		maxHP = min((int)maxHP, OUSTERS_MAX_HP);
+		maxHP = min((int)maxHP+10, OUSTERS_MAX_HP);
+//		2007 02 26 ÅºÅˆÅ¡Å§
+//		maxHP = min((int)maxHP, OUSTERS_MAX_HP);
+
+//		cout << (int)CSTR << "," << (int)(CINT) << "," << (int)CDEX << "," << (int)CLEVEL << "," << g_pVariableManager->getVariable(OUSTERS_HP_RATIO) << "," << (int)maxHP << endl;
+	}
+	else if ( pCreature->isMonster() )
+	{
+		maxHP = (int)(CSTR*(2.00 + CLEVEL/100.0));
+		maxHP += getPercentValue(maxHP, enhance);
+		maxHP = getPercentValue( maxHP, g_pVariableManager->getVariable(MONSTER_HP_RATIO) );
+		maxHP = min((int)maxHP, MONSTER_MAX_HP);
+	}
+
+	if ( g_pConfig->hasKey("Hardcore") && g_pConfig->getPropertyInt("Hardcore")!=0 )
+	{
+		maxHP *= 3;
+	}
+
+	return maxHP;
+}
+
+MP_t computeMP(Creature::CreatureClass CClass, BASIC_ATTR* pAttr)
+{
+	Assert(pAttr != NULL);
+
+	MP_t   maxMP = 0;
+	double CINTE = pAttr->nINT;
+	double CLEVEL = pAttr->nLevel;
+
+	if (CClass == Creature::CREATURE_CLASS_SLAYER)
+	{
+		maxMP = (int)(CINTE*2.0);
+		maxMP = min((int)maxMP, SLAYER_MAX_MP);
+	}
+	// ÅæÅ∆ÅøÅÏÅΩÅ∫Å≈ÅÕÅΩÅ∫ Å√ÅﬂÅ∞Å° by bezz 2003.04.22
+	else if ( CClass == Creature::CREATURE_CLASS_OUSTERS )
+	{
+		maxMP = (int)((CINTE + CLEVEL)*0.7);
+		maxMP = min((int)maxMP, OUSTERS_MAX_MP);
+	}
+
+	return maxMP;
+}
+
+ToHit_t computeToHit(Creature::CreatureClass CClass, BASIC_ATTR* pAttr, int enhance)
+{
+	Assert(pAttr != NULL);
+
+	ToHit_t toHit             = 0;
+	double  CDEX              = pAttr->nDEX;
+	double  CLEVEL            = pAttr->nLevel;
+
+	if (CClass == Creature::CREATURE_CLASS_SLAYER)
+	{
+		toHit = (int)(CDEX/2);
+
+		if (pAttr->pWeapon != NULL)
+		{
+			// ÅπÅ´ÅªÅÁ ÅπÅ´Å±Å‚Å≥Å™, Å±Å∫Å¿ÅŒ ÅπÅ´Å±Å‚Å∏Å¶ ÅµÅÈÅ∞ÅÌ Å¿Å÷Å¿Åª Å∞ÅÊÅøÅÏ,
+			// ÅµÅµÅ∏ÅﬁÅ¿ÅŒ Å∑ÅπÅ∫ÅßÅøÅ° Å¿Å«Å«ÅÿÅºÅ≠ Å∫Å∏Å≥Å ÅΩÅ∫ Å∆Å˜Å¿ÅŒÅ∆ÅÆÅ∞Å° Å¡Å∏Å¿ÅÁÅ«Å—Å¥ÅŸ.
+			if (pAttr->pWeapon->getItemClass() == Item::ITEM_CLASS_SWORD)
+			{
+				toHit += (int)(pAttr->pDomainLevel[SKILL_DOMAIN_SWORD]*1.5);
+			}
+			else if (pAttr->pWeapon->getItemClass() == Item::ITEM_CLASS_BLADE)
+			{
+				toHit += (int)(pAttr->pDomainLevel[SKILL_DOMAIN_BLADE]*1.5);
+			}
+			else if (pAttr->pWeapon->getItemClass() == Item::ITEM_CLASS_CROSS)
+			{
+				toHit += (int)(pAttr->pDomainLevel[SKILL_DOMAIN_HEAL]*1.5);
+			}
+			else if (pAttr->pWeapon->getItemClass() == Item::ITEM_CLASS_MACE)
+			{
+				toHit += (int)(pAttr->pDomainLevel[SKILL_DOMAIN_ENCHANT]*1.5);
+			}
+			else if (isArmsWeapon(pAttr->pWeapon))
+			{
+				toHit += (int)(pAttr->pDomainLevel[SKILL_DOMAIN_GUN]*1.5);
+			}
+		}
+
+		toHit = min((int)toHit, SLAYER_MAX_TOHIT);
+	}
+	else if (CClass == Creature::CREATURE_CLASS_VAMPIRE)
+	{
+		toHit = (int)(CDEX + CLEVEL/2.5);
+		toHit = min((int)toHit, VAMPIRE_MAX_TOHIT);
+	}
+	// ÅæÅ∆ÅøÅÏÅΩÅ∫Å≈ÅÕÅΩÅ∫ Å√ÅﬂÅ∞Å° by bezz 2003.04.22
+	else if ( CClass == Creature::CREATURE_CLASS_OUSTERS )
+	{
+//		toHit = (int)(CDEX/2.0 + CLEVEL);
+//		2007 06 22
+		toHit = (int)(CDEX*0.88 + CLEVEL);
+		toHit = min((int)toHit, OUSTERS_MAX_TOHIT);
+	}
+	else if (CClass == Creature::CREATURE_CLASS_MONSTER)
+	{
+		toHit = (int)((CDEX/2.0) * (1.0 + CLEVEL/100.0));
+		toHit += getPercentValue(toHit, enhance);
+		toHit = min((int)toHit, MONSTER_MAX_TOHIT);
+	}
+
+	return toHit;
+}
+
+Defense_t computeDefense(Creature::CreatureClass CClass, BASIC_ATTR* pAttr, int enhance)
+{
+	Assert(pAttr != NULL);
+
+	Defense_t Defense = 0;
+	double    CDEX    = pAttr->nDEX;
+	double    CLEVEL  = pAttr->nLevel;
+
+	if (CClass == Creature::CREATURE_CLASS_SLAYER)
+	{
+		Defense = (int)(CDEX/2.0);
+		Defense = min((int)Defense, SLAYER_MAX_DEFENSE);
+	}
+	else if (CClass == Creature::CREATURE_CLASS_VAMPIRE)
+	{
+		Defense = (int)(CDEX/2.0 + CLEVEL/5.0);
+		Defense = min((int)Defense, VAMPIRE_MAX_DEFENSE);
+	}
+	// ÅæÅ∆ÅøÅÏÅΩÅ∫Å≈ÅÕÅΩÅ∫ Å√ÅﬂÅ∞Å° by bezz 2003.04.22
+	else if ( CClass == Creature::CREATURE_CLASS_OUSTERS )
+	{
+		Defense = (int)(CDEX/2.0 + CLEVEL/5.0);
+		Defense = min((int)Defense, OUSTERS_MAX_DEFENSE);
+	}
+	else if (CClass == Creature::CREATURE_CLASS_MONSTER)
+	{
+		Defense = (int)((CDEX/2.0) * (1.0 + CLEVEL/100.0));
+		Defense += getPercentValue(Defense, enhance);
+		Defense = min((int)Defense, MONSTER_MAX_DEFENSE);
+	}
+
+	return Defense;
+}
+
+Protection_t computeProtection(Creature::CreatureClass CClass, BASIC_ATTR* pAttr, int enhance)
+{
+	Assert(pAttr != NULL);
+
+	Protection_t Protection  = 0;
+	double       CSTR        = pAttr->nSTR;
+	//double       CSTRBonus   = pAttr->nSTR/15.0;
+	double       CLEVEL      = pAttr->nLevel;
+
+	if (CClass == Creature::CREATURE_CLASS_SLAYER)
+	{
+		//Protection = (int)(CSTRBonus);
+		Protection = (int)(CSTR);
+		Protection = min((int)Protection, SLAYER_MAX_PROTECTION);
+	}
+	else if (CClass == Creature::CREATURE_CLASS_VAMPIRE)
+	{
+		//Protection = (int)(CSTR/5.0 + CLEVEL/5.0);
+		Protection = (int)(CSTR + CLEVEL / 5.0 );
+		Protection = min((int)Protection, VAMPIRE_MAX_PROTECTION);
+	}
+	// ÅæÅ∆ÅøÅÏÅΩÅ∫Å≈ÅÕÅΩÅ∫ Å√ÅﬂÅ∞Å° by bezz 2003.04.22
+	else if ( CClass == Creature::CREATURE_CLASS_OUSTERS )
+	{
+		Protection = (int)(CSTR + CLEVEL/10.0 );
+		Protection = min((int)Protection, OUSTERS_MAX_PROTECTION);
+	}
+	else if (CClass == Creature::CREATURE_CLASS_MONSTER)
+	{
+		Protection = (int)(CSTR / (5.0 - CLEVEL/100.0));
+		Protection += getPercentValue(Protection, enhance);
+		Protection = min((int)Protection, MONSTER_MAX_PROTECTION);
+	}
+
+	return Protection;
+}
+
+Damage_t computeMinDamage(Creature::CreatureClass CClass, BASIC_ATTR* pAttr, int enhance)
+{
+	Assert(pAttr != NULL);
+
+	Damage_t minDamage  = 0;
+	double   CSTR       = pAttr->nSTR;
+	double   CLEVEL     = pAttr->nLevel;
+
+	if (CClass == Creature::CREATURE_CLASS_SLAYER)
+	{
+		minDamage = (int)(CSTR/15.0);
+
+		if (pAttr->pWeapon != NULL)
+		{
+			// Å±Å∫Å¿ÅŒ ÅπÅ´Å±Å‚ Å∞Å∞Å¿Å∫ Å∞ÅÊÅøÅÏÅøÅ°Å¥Å¬ Å»Å˚ÅøÅ° Å¿Å«Å«Å— Å∫Å∏Å≥Å ÅΩÅ∫Å∞Å° Å¡Å∏Å¿ÅÁÅ«ÅœÅ¡Åˆ ÅæÅ Å¥Å¬Å¥ÅŸ.
+			if (isArmsWeapon(pAttr->pWeapon))
+			{
+				minDamage = 1;
+			}
+		}
+
+		minDamage += g_pVariableManager->getCombatSlayerDamageBonus();
+
+		minDamage = min((int)minDamage, SLAYER_MAX_DAMAGE);
+	}
+	else if (CClass == Creature::CREATURE_CLASS_VAMPIRE)
+	{
+		minDamage = (int)(CSTR/6.0 + CLEVEL/5.0);
+
+		minDamage += g_pVariableManager->getCombatVampireDamageBonus();
+		
+		minDamage = min((int)minDamage, VAMPIRE_MAX_DAMAGE);
+	}
+	// ÅæÅ∆ÅøÅÏÅΩÅ∫Å≈ÅÕÅΩÅ∫ Å√ÅﬂÅ∞Å° by bezz 2003.04.22
+	else if ( CClass == Creature::CREATURE_CLASS_OUSTERS )
+	{
+		minDamage = (int)(CSTR/10.0 + CLEVEL/10.0);
+
+		minDamage = min((int)minDamage, OUSTERS_MAX_DAMAGE);
+	}
+	else if (CClass == Creature::CREATURE_CLASS_MONSTER)
+	{
+		minDamage = (int)(CSTR / (6.0 - CLEVEL/100.0));
+		minDamage += getPercentValue(minDamage, enhance);
+		minDamage = getPercentValue(minDamage, g_pVariableManager->getVariable( MONSTER_DAMAGE_RATIO ));
+		minDamage = min((int)minDamage, MONSTER_MAX_DAMAGE);
+	}
+
+	return minDamage;
+}
+
+Damage_t computeMaxDamage(Creature::CreatureClass CClass, BASIC_ATTR* pAttr, int enhance)
+{
+	Assert(pAttr != NULL);
+
+	Damage_t maxDamage = 0;
+	double   CSTR      = pAttr->nSTR;
+	double   CLEVEL    = pAttr->nLevel;
+
+	if (CClass == Creature::CREATURE_CLASS_SLAYER)
+	{
+		maxDamage = (int)(CSTR/10.0);
+
+		if (pAttr->pWeapon != NULL)
+		{
+			// Å±Å∫Å¿ÅŒ ÅπÅ´Å±Å‚ Å∞Å∞Å¿Å∫ Å∞ÅÊÅøÅÏÅøÅ°Å¥Å¬ Å»Å˚ÅøÅ° Å¿Å«Å«Å— Å∫Å∏Å≥Å ÅΩÅ∫Å∞Å° Å¡Å∏Å¿ÅÁÅ«ÅœÅ¡Åˆ ÅæÅ Å¥Å¬Å¥ÅŸ.
+			if (isArmsWeapon(pAttr->pWeapon))
+			{
+				maxDamage = 2;
+			}
+		}
+		 
+		maxDamage += g_pVariableManager->getCombatSlayerDamageBonus();
+
+		maxDamage = min((int)maxDamage, SLAYER_MAX_DAMAGE);
+	}
+	else if (CClass == Creature::CREATURE_CLASS_VAMPIRE)
+	{
+		maxDamage = (int)(CSTR / 4.0 + CLEVEL / 5.0);
+
+		maxDamage += g_pVariableManager->getCombatVampireDamageBonus();
+
+		maxDamage = min((int)maxDamage, VAMPIRE_MAX_DAMAGE);
+	}
+	// ÅæÅ∆ÅøÅÏÅΩÅ∫Å≈ÅÕÅΩÅ∫ Å√ÅﬂÅ∞Å° by bezz 2003.04.22
+	else if ( CClass == Creature::CREATURE_CLASS_OUSTERS )
+	{
+		maxDamage = (int)(CSTR / 6.0 + CLEVEL / 6.0);
+
+		maxDamage = min((int)maxDamage, OUSTERS_MAX_DAMAGE);
+	}
+	else if (CClass == Creature::CREATURE_CLASS_MONSTER)
+	{
+		maxDamage = (int)(CSTR / (4.0 - CLEVEL/100.0));
+		maxDamage += getPercentValue(maxDamage, enhance);
+		maxDamage = getPercentValue(maxDamage, g_pVariableManager->getVariable( MONSTER_DAMAGE_RATIO ));
+		maxDamage = min((int)maxDamage, MONSTER_MAX_DAMAGE);
+	}
+	
+	return maxDamage;
+}
+
+Speed_t computeAttackSpeed(Creature::CreatureClass CClass, BASIC_ATTR* pAttr, int enhance)
+{
+	Assert(pAttr != NULL);
+
+	Speed_t  AttackSpeed       = 0;
+	double   CSTR              = pAttr->nSTR;
+	double   CDEX              = pAttr->nDEX;
+	double   CLEVEL            = pAttr->nLevel;
+
+	if (CClass == Creature::CREATURE_CLASS_SLAYER)
+	{
+		// Å±Å‚Å∫ÅªÅ¿Å˚Å¿Å∏Å∑ÅŒÅ¥Å¬ Å»Å˚ÅøÅ° Å¿Å«Å«Åÿ ÅæÅÓÅ≈Å√ ÅΩÅ∫Å«Å«ÅµÅÂÅ∞Å° Å∞Å·Å¡Å§ÅµÅ»Å¥ÅŸ.
+		AttackSpeed = (int)(CSTR/10.0);
+
+		if (pAttr->pWeapon != NULL)
+		{
+			// ÅπÅ´ÅªÅÁ ÅπÅ´Å±Å‚Å≥Å™, Å±Å∫Å¿ÅŒ ÅπÅ´Å±Å‚Å∏Å¶ ÅµÅÈÅ∞ÅÌ Å¿Å÷Å¿Åª Å∞ÅÊÅøÅÏ,
+			// ÅµÅµÅ∏ÅﬁÅ¿ÅŒ Å∑ÅπÅ∫ÅßÅøÅ° Å¿Å«Å«ÅÿÅºÅ≠ Å∫Å∏Å≥Å ÅΩÅ∫ Å∆Å˜Å¿ÅŒÅ∆ÅÆÅ∞Å° Å¡Å∏Å¿ÅÁÅ«Å—Å¥ÅŸ.
+			if (pAttr->pWeapon->getItemClass() == Item::ITEM_CLASS_SWORD)
+			{
+				AttackSpeed += (int)(pAttr->pDomainLevel[SKILL_DOMAIN_SWORD]/5.0);
+			}
+			else if (pAttr->pWeapon->getItemClass() == Item::ITEM_CLASS_BLADE)
+			{
+				AttackSpeed += (int)(pAttr->pDomainLevel[SKILL_DOMAIN_BLADE]/5.0);
+			}
+			else if (isArmsWeapon(pAttr->pWeapon))
+			{
+				// Å±Å∫Å¿ÅŒ ÅπÅ´Å±Å‚Å¿Åœ Å∞ÅÊÅøÅÏÅøÅ°Å¥Å¬ ÅµÅ¶ÅΩÅ∫ÅøÅ° Å¿Å«Å«Åÿ ÅæÅÓÅ≈Å√ ÅΩÅ∫Å«Å«ÅµÅÂÅ∞Å° Å∞Å·Å¡Å§ÅµÅ»Å¥ÅŸ.
+				AttackSpeed = (int)(CDEX/10.0);
+				AttackSpeed += (int)(pAttr->pDomainLevel[SKILL_DOMAIN_GUN]/5.0);
+			}
+		}
+		AttackSpeed = min( (Speed_t)SLAYER_MAX_ATTACK_SPEED, AttackSpeed );
+	}
+	else if (CClass == Creature::CREATURE_CLASS_VAMPIRE)
+	{
+		AttackSpeed = (int)(CDEX/10.0 + 10.0);
+		AttackSpeed = min( (Speed_t)VAMPIRE_MAX_ATTACK_SPEED, AttackSpeed );
+	}
+	// ÅæÅ∆ÅøÅÏÅΩÅ∫Å≈ÅÕÅΩÅ∫ Å√ÅﬂÅ∞Å° by bezz 2003.04.22
+	else if ( CClass == Creature::CREATURE_CLASS_OUSTERS )
+	{
+		AttackSpeed = (int)(CDEX/10.0 + CLEVEL/10.0);
+		AttackSpeed = min( (Speed_t)OUSTERS_MAX_ATTACK_SPEED, AttackSpeed );
+	}
+	
+	return AttackSpeed;
+}
+
+int computeCriticalRatio(Creature::CreatureClass CClass, BASIC_ATTR* pAttr, int enhance)
+{
+	Assert(pAttr != NULL);
+
+	int    CriticalRatio = 0;
+	double CDEX          = pAttr->nDEX;
+
+	if (CClass == Creature::CREATURE_CLASS_SLAYER)
+	{
+		if (pAttr->pWeapon != NULL)
+		{
+			if (pAttr->pWeapon->getItemClass() == Item::ITEM_CLASS_SWORD)
+			{
+				CriticalRatio = (int)(pAttr->pDomainLevel[SKILL_DOMAIN_SWORD]/5.0);
+			}
+			else if (pAttr->pWeapon->getItemClass() == Item::ITEM_CLASS_BLADE)
+			{
+				CriticalRatio = (int)(pAttr->pDomainLevel[SKILL_DOMAIN_BLADE]/5.0);
+			}
+			else if (isArmsWeapon(pAttr->pWeapon))
+			{
+				// Å±Å∫Å¿ÅŒ ÅπÅ´Å±Å‚Å¿Åœ Å∞ÅÊÅøÅÏÅøÅ°Å¥Å¬ ÅµÅ¶ÅΩÅ∫ÅøÅ° Å¿Å«Å«Åÿ ÅæÅÓÅ≈Å√ ÅΩÅ∫Å«Å«ÅµÅÂÅ∞Å° Å∞Å·Å¡Å§ÅµÅ»Å¥ÅŸ.
+				CriticalRatio = (int)(pAttr->pDomainLevel[SKILL_DOMAIN_GUN]/5.0);
+			}
+		}
+	}
+	else if (CClass == Creature::CREATURE_CLASS_VAMPIRE)
+	{
+		CriticalRatio = (int)((CDEX-20.0)/30.0);
+	}
+	// ÅæÅ∆ÅøÅÏÅΩÅ∫Å≈ÅÕÅΩÅ∫ Å√ÅﬂÅ∞Å° by bezz 2003.04.22
+	else if ( CClass == Creature::CREATURE_CLASS_OUSTERS )
+	{
+		CriticalRatio = (int)((CDEX-20.0)/30.0);
+	}
+	else if (CClass == Creature::CREATURE_CLASS_MONSTER)
+	{
+		CriticalRatio = (int)((CDEX-20.0)/30.0);
+		CriticalRatio += getPercentValue(CriticalRatio, enhance);
+	}
+
+	return CriticalRatio;
+}
+
+Steal_t computeStealRatio(Creature::CreatureClass CClass, Steal_t amount, BASIC_ATTR* pAttr)
+{
+	// Å∏Å∏Å¿Åœ ÅΩÅ∫Å∆ÅøÅ«ÅœÅ¥Å¬ ÅæÅÁÅ¿ÅÃ 0Å¿ÅÃÅ∂ÅÛÅ∏ÅÈ, ÅΩÅ∫Å∆ÅøÅ«Å“ Å»ÅÆÅ∑Å¸ ÅøÅ™ÅΩÅ√ 0Å¿ÅÃÅ¥ÅŸ.
+	if (amount == 0) return 0;
+
+	Steal_t result = 0;
+
+	if (CClass == Creature::CREATURE_CLASS_SLAYER)
+	{
+		if (pAttr->pWeapon != NULL)
+		{
+			switch (pAttr->pWeapon->getItemClass())
+			{
+				case Item::ITEM_CLASS_SWORD:
+				case Item::ITEM_CLASS_BLADE:
+					result = (Steal_t)(90.0 - (float)amount * 1.4);
+					break;
+				default:
+					result = (Steal_t)(65.0 - (float)amount * 1.4);
+					break;
+			}
+		}
+		else
+		{
+			result = (Steal_t)(90.0 - (float)amount * 1.4);
+		}
+	}
+	else if (CClass == Creature::CREATURE_CLASS_VAMPIRE)
+	{
+		result = (Steal_t)(90.0 - (float)amount * 1.4);
+	}
+	// ÅæÅ∆ÅøÅÏÅΩÅ∫Å≈ÅÕÅΩÅ∫ Å√ÅﬂÅ∞Å° by bezz 2003.04.22
+	else if ( CClass == Creature::CREATURE_CLASS_OUSTERS )
+	{
+		result = (Steal_t)(90.0 - (float)amount * 1.4 );
+	}
+	else if (CClass == Creature::CREATURE_CLASS_MONSTER)
+	{
+	}
+
+	return result;
+}
+
+// 20070918
+ToHit_t computeMagicToHit(Creature::CreatureClass CClass, BASIC_ATTR* pAttr, int enhance)
+{
+	Assert(pAttr != NULL);
+
+	double CINTE = pAttr->nINT;
+
+	ToHit_t MagicToHit = 0;
+/*
+	MagicDefense = CINTE / 2;
+	MagicDefense += getPercentValue(CINTE / 2, enhance);
+*/
+	MagicToHit = CINTE / 3;
+
+	return MagicToHit;
+}
+
+Defense_t computeMagicDefense(Creature::CreatureClass CClass, BASIC_ATTR* pAttr, int enhance)
+{
+	Assert(pAttr != NULL);
+
+	double CLEVEL = pAttr->nLevel;
+
+	ToHit_t MagicDefense = CLEVEL;
+	
+	return min(100, (int)MagicDefense);
+}
+

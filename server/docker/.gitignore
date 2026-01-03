@@ -1,0 +1,20 @@
+# Binaries (copied by setup script)
+loginserver/loginserver
+sharedserver/sharedserver
+gameserver/gameserver
+
+# Libraries (copied by setup script)
+shared/lib/*.a
+
+# Data files (copied by setup script)
+shared/data/
+shared/script/
+
+# Logs
+*.log
+log/
+
+# Docker volumes
+mysql_data/
+*_logs/
+

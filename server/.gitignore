@@ -1,0 +1,46 @@
+# Build artifacts
+*.o
+*.a
+*.so
+*.dylib
+*.exe
+*.dll
+
+# Binaries
+bin/loginserver
+bin/sharedserver
+bin/gameserver
+bin/*.log
+
+# Docker
+docker/*/loginserver
+docker/*/sharedserver
+docker/*/gameserver
+docker/*.tar.gz
+docker/shared/lib/*
+docker/shared/data/*
+docker/shared/script/*
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+*.tmp
+*.bak
+*.backup
+
+# GitHub Actions artifacts (downloaded)
+artifacts/
+

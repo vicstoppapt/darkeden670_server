@@ -1,0 +1,6 @@
+#!/bin/sh
+killall daemonctl
+killall gameserver
+killall loginserver
+killall sharedserver
+killall SFW

@@ -1,0 +1,33 @@
+//////////////////////////////////////////////////////////////////////////////
+// Filename    : EffectPULSEMAGNETICFIELD.h
+// Written by  : rallser
+// Description : 
+//////////////////////////////////////////////////////////////////////////////
+
+#ifndef __EFFECT_PULSEMAGNETICFIELD__
+#define __EFFECT_PULSEMAGNETICFIELD__
+
+#include "Effect.h"
+#include "Tile.h"
+
+class EffectPULSEMAGNETICFIELD : public Effect 
+{
+public:
+	EffectPULSEMAGNETICFIELD(Zone* pZone, ZoneCoord_t X, ZoneCoord_t Y) throw(Error);
+
+public:
+    EffectClass getEffectClass() const throw() { return EFFECT_CLASS_PULSEMAGNETICFIELD; }
+
+	void affect() throw(Error);
+	void affect(Zone* pZone, ZoneCoord_t X, ZoneCoord_t Y) throw(Error);
+
+	void unaffect() throw(Error);
+
+	string toString() const throw();
+
+public:
+
+private:
+};
+#endif
+

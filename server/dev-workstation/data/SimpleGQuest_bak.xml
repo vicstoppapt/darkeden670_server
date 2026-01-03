@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<QuestList>
+	<Quest id="101">
+		<Title>어둠�?눈을 뜨라.</Title>
+		<Script sender="브리콜라카스">�? 새롭�?얻은 힘을 느껴보고 싶은가? 후후�?하지�?아직 �?힘은 미약하기 짝이 없다. �?상태�?�?밖을 나서봐야 버텨�?�?없을 �? 하지�?지�?같은 전시�?�?녀석을 일일�?가르칠 여유�?없구�? 하지�?�?스스�?가능성�?보여준다면 가르침�?주겠�? 이곳 지�?1�?정도라면 지금의 너라�?감당�?가능하겠지. 그곳�?쓰레기들�?처리하도�?해라. 때가 되면 너를 부�?것이�?</Script>
+		<Happen replay="false">
+			<Race race="VAMPIRE" />
+			<Level max="3" />
+		</Happen>
+		<CompleteMessage sender="브리콜라카스" target="92">음�?좋다. 너에게서 풍기�?�?냄새가 제법 쓸만하구�? 내가 너에�?능력�?전수�?주마.</CompleteMessage>
+		<Complete>
+			<Level min="6" index="1">레벨 6 이상 달성</Level>
+		</Complete>
+		<FailMessage sender="브리콜라카스" target="92">도대�?�?하고 있는 건가? 그런 식으로는 버러지 같은 인간 녀석들�?사냥감이 되기 딱이겠군�?/FailMessage>
+		<Fail>
+			<Time limit="30" index="1">%s남은 시간 : %d�?/Time>
+		</Fail>
+		<Reward>
+			<GiveVampireExp amount="100" />
+			<GiveMoney amount="10000" />
+		</Reward>
+	</Quest>
+	<Quest id="201">
+		<Title>살아 남기 위한 훈련이다.</Title>
+		<Script sender="카이저">자네가 이번�?편입�?신병인가? 이런, 아무�?전황�?급하�?하더라도 훈련조차 시키지 않은 병사�?보내다니 본부�?급한 모양이군. 지�?�?상태�?사령부 밖으�?보내봐야 뱀파이어에�?식사 거리�?주는 �?밖에�?안될 테지. 좋다, 특별�?부대내의 특설 훈련장에�?하드 트레이닝�?시켜주지. 지�?바로 타냐에�?훈련�?안내�?받도�?하라. 주특�?교육은 �?이후�?진행�?것이�?</Script>
+		<Happen replay="false">
+			<Race race="SLAYER" />
+			<Level max="3" />
+		</Happen>
+		<CompleteMessage sender="카이저" target="17">꽤나 열심�?하고 있군. 좋아, 현시간부�?귀관�?주특�?교육�?실시하겠�? 지�?바로 집합한다.</CompleteMessage>
+		<Complete>
+			<Level min="5" index="1">레벨 5 이상 달성</Level>
+		</Complete>
+		<FailMessage sender="테리" target="302">이거, �?�?명의 고문관�?탄생하셨�? 그렇�?어리버리 하다가�?앞으�?자크 교관에게 꽤나 괴롭�?당할�?뻔하다구�? �?힘들�?나한�?보급품를 사는 것도 좋구�? 하하�?</FailMessage>
+		<Fail>
+			<Time limit="50" index="1">%s남은 시간 : %d�?/Time>
+		</Fail>
+		<Reward>
+			<GiveDomainExp amount="100" />
+			<GiveMoney amount="10000" />
+		</Reward>
+	</Quest>
+
+	<Quest id="301">
+		<Title>당신�?힘을 되찾으십시오.</Title>
+		<Script sender="마네스쿠">거룩�?자연�?영광�?�?함께 하시�? 반갑습니�? 동지�? 뱀파이어의 난립으로 당신�?달콤�?잠이 깨어졌군�? 하지�?아직 당신�?힘이 미약함이 느껴집니�? 마을 밖의 파괴자들�?상대하려�?오랜 수면�?함께 잠들어버�?당신�?힘을 일깨�?시간�?필요�?�?같군�? 다행스럽게도 카리사스님의 결계력이 마을 안으�?연결�?하니�?던전 1층까지 유효�?상태입니�? 하지�?가�?미약�?존재들이 이곳�?나타나곤 한답니다. 이들�?상대�?당신�?힘을 조금�?개방시킬 �?있을 겁니�? �? 시간�?없습니다. 한시라도 빨리 힘을 되찾아야 합니�?</Script>
+		<Happen replay="false">
+			<Race race="OUSTERS" />
+			<Level max="3" />
+		</Happen>
+		<CompleteMessage sender="마네스쿠" target="655">당신�?힘이 일부 개방�?것이 느껴집니�? 이로�?우리�?힘은 좀 �?커질 것입니다. 마을�?라비니아님께 도움�?받을 �?있을 것입니다.</CompleteMessage>
+		<Complete>
+			<Level min="6" index="1">레벨 6 달성</Level>
+		</Complete>
+		<FailMessage sender="라비니아" target="653">자연은 결코 태만하지 않습니다. 자연�?일부�?당신 역시 자연�?법칙�?따라�?�?것입니다. 좀�?분발�?주시길�?</FailMessage>
+		<Fail>
+			<Time limit="20" index="1">%s남은 시간 : %d�?/Time>
+		</Fail>
+		<Reward>
+			<GiveMoney amount="10000" />
+			<GiveOustersExp amount="100" />
+		</Reward>
+	</Quest>
+</QuestList>

@@ -1,0 +1,37 @@
+-- MySQL dump 10.13  Distrib 5.5.62, for debian-linux-gnu (i686)
+--
+-- Host: localhost    Database: DARKEDEN
+-- ------------------------------------------------------
+-- Server version	5.5.62-0ubuntu0.14.04.1
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!40101 SET NAMES utf8 */;
+/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
+/*!40103 SET TIME_ZONE='+00:00' */;
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Dumping data for table `MasterLairInfo`
+--
+
+LOCK TABLES `MasterLairInfo` WRITE;
+/*!40000 ALTER TABLE `MasterLairInfo` DISABLE KEYS */;
+INSERT INTO `MasterLairInfo` VALUES (1104,431,432,0,27,17,1,15,22,22,60,3600,60,1800,60,1103,12,110,3,7,11,'\"How dare you glance at ladyÂ¡Â¯s in bath, get out of hereÂ¡Â­\",\r\n\"Do you have any idea of where you are now?\",\r\n\"Go, my precious children. Go and take them into the eternal darkness.\",\r\n\"Wait for a moment. My force is almost recoveredÂ¡Â­\",\r\n\"My loyal children, go get some blood to fill up my bathtub.\",\r\n\"Show me your loyalty.\",\r\n\"HmmmÂ¡Â­ Is that silly or foolishÂ¡Â­\",\r\n\"Hahaha, youÂ¡Â¯re still crying for your suvival.\",\r\n\"Cheer up. This is just a start, no need to take a deep breath like thatÂ¡Â­\",\r\n\"YouÂ¡Â¯ll know what Brikolakas taught me isnÂ¡Â¯t just a magic.\"','\"The Immortal power inside my blood will lead you to death someday.\",\r\n\"Can you hear? Crying of my servantsÂ¡Â­ Our curse will be stuck to your shadow forever.\",\r\n\"The Immortal power inside my blood will lead you to death someday.\",\r\n\"Can you hear? Crying of my servantsÂ¡Â­ Our curse will be stuck to your shadow forever.\",\r\n\"I\'m waking away at this time, but IÂ¡Â¯ll make a soap with your flesh and blood into my bathtub.\"','\"Who sent you? Are you dogs of Tepez? Son of bitchÂ¡Â­ with my own hands, I swear I willÂ¡Â­\",\r\n\"You foolish lost of vampireÂ¡Â¯s proud, our curse will be following behind your shadow.\",\r\n\"Whose life is flowing in your blood? How foolish and ungrace you areÂ¡Â­\"','\"Foolish. Shed tears for your weakness in the hell.\",\r\n\"HahahahaÂ¡Â­ with this power, you stepped into this place?\",\r\n\"Isn\'t it too late to beg for licking my feet? Hahaha\"'),(1114,433,434,1,22,14,1,15,28,21,60,3600,60,1800,60,1113,77,26,3,7,11,'\"Who are you out thereÂ¡Â­ It is so noisy.\",\r\n\"So far, there are some rats unsensable of fears.\",\r\n\"Whoever interrupts my sleep will cost as much as death.\",\r\n\"Hang on for more. IÂ¡Â¯ll invite you to my blood festival.\",\r\n\"HahahahaÂ¡Â­ Your skin got pale just because of this?\",\r\n\"HmmmÂ¡Â­ I wouldnÂ¡Â¯t have more fun in my life without these dumbs.\",\r\n\"Take a look at your dictionary for Â¡Â®ToleranceÂ¡Â¯right now.\",\r\n\"The power of our people in Elania will be all mine.\",\r\n\"You will not see myself at all if you fall down like this so soon.\",\r\n\"You may be in trouble if youÂ¡Â¯re not giving me more funÂ¡Â­\"','\"HuhÂ¡Â­ striking me by the time IÂ¡Â¯m injuredÂ¡Â­ youÂ¡Â¯re in a good luck, son.\",\r\n\"Try to find a good place. It will be your tomb side when next time I see youÂ¡Â­\",\r\n\"I will remember your face. Someday I will hang your butt with a spearÂ¡Â­\"','\"How come I get caught by betrayers. YouÂ¡Â¯ll see. I wonÂ¡Â¯t be that easy next time.\",\r\n\"Your vows before me were all lies? The immortal being will destroy you.\",\r\n\"Rather than destroying Bathory, how dare you place your sword against meÂ¡Â­ Your debt will be as much as your death.\"','\"I honor your foolish braveness. IÂ¡Â¯ll try to kill you without any pains.\",\r\n\"Hahahaha. IÂ¡Â¯ve got more accessories for my spears.\",\r\n\"How cute you are. You wouldnÂ¡Â¯t even come if you had a second thought?\"'),(1106,431,432,0,27,17,1,15,22,22,600,3600,300,1800,60,42,180,240,3,7,11,'\"How dare you glance at ladyÂ¡Â¯s in bath, get out of hereÂ¡Â­\",\r\n\"Do you have any idea of where you are now?\",\r\n\"Go, my precious children. Go and take them into the eternal darkness.\",\r\n\"Wait for a moment. My force is almost recoveredÂ¡Â­\",\r\n\"My loyal children, go get some blood to fill up my bathtub.\",\r\n\"Show me your loyalty.\",\r\n\"HmmmÂ¡Â­ Is that silly or foolishÂ¡Â­\",\r\n\"Hahaha, youÂ¡Â¯re still crying for your suvival.\",\r\n\"Cheer up. This is just a start, no need to take a deep breath like thatÂ¡Â­\",\r\n\"YouÂ¡Â¯ll know what Brikolakas taught me isnÂ¡Â¯t just a magic.\"','\"The Immortal power inside my blood will lead you to death someday.\",\r\n\"Can you hear? Crying of my servantsÂ¡Â­ Our curse will be stuck to your shadow forever.\",\r\n\"I\'m waking away at this time, but IÂ¡Â¯ll make a soap with your flesh and blood into my bathtub.\"','\"Who sent you? Are you dogs of Tepez? Son of bitchÂ¡Â­ with my own hands, I swear I willÂ¡Â­\",\r\n\"You foolish lost of vampireÂ¡Â¯s proud, our curse will be following behind your shadow.\",\r\n\"Whose life is flowing in your blood? How foolish and ungrace you areÂ¡Â­\"','\"Foolish. Shed tears for your weakness in the hell.\",\r\n\"HahahahaÂ¡Â­ with this power, you stepped into this place?\",\r\n\"Isn\'t it too late to beg for licking my feet? Hahaha\"'),(1115,433,434,1,22,14,1,15,28,21,600,3600,300,1800,60,52,95,84,3,7,11,'\"Who are you out thereÂ¡Â­ It is so noisy.\",\r\n\"So far, there are some rats unsensable of fears.\",\r\n\"Whoever interrupts my sleep will cost as much as death.\",\r\n\"Hang on for more. IÂ¡Â¯ll invite you to my blood festival.\",\r\n\"HahahahaÂ¡Â­ Your skin got pale just because of this?\",\r\n\"HmmmÂ¡Â­ I wouldnÂ¡Â¯t have more fun in my life without these dumbs.\",\r\n\"Take a look at your dictionary for Â¡Â®ToleranceÂ¡Â¯right now.\",\r\n\"The power of our people in Elania will be all mine.\",\r\n\"You will not see myself at all if you fall down like this so soon.\",\r\n\"You may be in trouble if youÂ¡Â¯re not giving me more funÂ¡Â­\"','\"HuhÂ¡Â­ striking me by the time IÂ¡Â¯m injuredÂ¡Â­ youÂ¡Â¯re in a good luck, son.\",\r\n\"Try to find a good place. It will be your tomb side when next time I see youÂ¡Â­\",\r\n\"I will remember your face. Someday I will hang your butt with a spearÂ¡Â­\"','\"How come I get caught by betrayers. YouÂ¡Â¯ll see. I wonÂ¡Â¯t be that easy next time.\",\r\n\"Your vows before me were all lies? The immortal being will destroy you.\",\r\n\"Rather than destroying Bathory, how dare you place your sword against meÂ¡Â­ Your debt will be as much as your death.\"','\"I honor your foolish braveness. IÂ¡Â¯ll try to kill you without any pains.\",\r\n\"Hahahaha. IÂ¡Â¯ve got more accessories for my spears.\",\r\n\"How cute you are. You wouldnÂ¡Â¯t even come if you had a second thought?\"');
+/*!40000 ALTER TABLE `MasterLairInfo` ENABLE KEYS */;
+UNLOCK TABLES;
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+-- Dump completed on 2025-12-28 22:50:13

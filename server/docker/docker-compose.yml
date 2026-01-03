@@ -1,0 +1,71 @@
+services:
+  # Login Server
+  loginserver:
+    build:
+      context: .
+      dockerfile: loginserver/Dockerfile
+    container_name: darkeden-loginserver
+    network_mode: host
+    volumes:
+      - loginserver_logs:/home/darkeden/vs/log
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+
+  # Shared Server
+  sharedserver:
+    build:
+      context: .
+      dockerfile: sharedserver/Dockerfile
+    container_name: darkeden-sharedserver
+    network_mode: host
+    volumes:
+      - sharedserver_logs:/home/darkeden/vs/log
+    depends_on:
+      loginserver:
+        condition: service_started
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '0.5'
+          memory: 512M
+        reservations:
+          cpus: '0.25'
+          memory: 256M
+
+  # Game Server
+  gameserver:
+    build:
+      context: .
+      dockerfile: gameserver/Dockerfile
+    container_name: darkeden-gameserver
+    network_mode: host
+    volumes:
+      - gameserver_logs:/home/darkeden/vs/log
+    depends_on:
+      loginserver:
+        condition: service_started
+      sharedserver:
+        condition: service_started
+    restart: unless-stopped
+    deploy:
+      resources:
+        limits:
+          cpus: '4'
+          memory: 4G
+        reservations:
+          cpus: '2'
+          memory: 2G
+
+volumes:
+  loginserver_logs:
+  sharedserver_logs:
+  gameserver_logs:
+

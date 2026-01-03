@@ -1,0 +1,51 @@
+# DarkEden v670 Build Environment
+# Uses system packages for all dependencies
+FROM debian:bullseye-slim
+
+# Avoid interactive prompts
+ENV DEBIAN_FRONTEND=noninteractive
+ENV TZ=UTC
+
+# Install all build dependencies using system packages
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    # Build tools
+    build-essential \
+    g++ \
+    gcc \
+    make \
+    git \
+    curl \
+    wget \
+    # MySQL/MariaDB client library (for compilation)
+    # Note: Debian Bullseye uses libmariadb-dev-compat instead of libmysqlclient-dev
+    libmariadb-dev-compat \
+    # Lua 5.1 (system package)
+    liblua5.1-dev \
+    # Xerces-C (system package)
+    libxerces-c-dev \
+    # ICU libraries
+    libicu-dev \
+    # SSL/TLS
+    libssl-dev \
+    # cURL
+    libcurl4-openssl-dev \
+    # FreeTDS (Sybase support)
+    freetds-dev \
+    freetds-bin \
+    # Compression
+    zlib1g-dev \
+    # Other utilities
+    ca-certificates \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create workspace directory
+WORKDIR /workspace
+
+# Set environment variables
+ENV CC=gcc
+ENV CXX=g++
+ENV LD_LIBRARY_PATH=/usr/lib/x86_64-linux-gnu
+
+# Default command (can be overridden)
+CMD ["/bin/bash"]
+

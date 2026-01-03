@@ -1,0 +1,119 @@
+name: Build DarkEden Servers
+
+on:
+  push:
+    branches: [ main, develop, master ]
+  pull_request:
+    branches: [ main, develop, master ]
+  workflow_dispatch:  # Allow manual trigger
+
+env:
+  DOCKER_BUILDKIT: 1
+  COMPOSE_DOCKER_CLI_BUILD: 1
+
+jobs:
+  build:
+    name: Build All Servers
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # Full history for version info
+      
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+      
+      - name: Build Docker build image
+        run: |
+          docker build \
+            -t darkeden-builder:latest \
+            -f server/docker/Dockerfile.build \
+            server/docker/
+      
+      - name: Build all servers
+        run: |
+          docker run --rm \
+            -v ${{ github.workspace }}:/workspace \
+            -w /workspace/server/docker \
+            darkeden-builder:latest \
+            bash build-in-docker.sh
+      
+      - name: Verify binaries exist
+        run: |
+          echo "Checking for built binaries..."
+          ls -lh server/dev-workstation/bin/loginserver || exit 1
+          ls -lh server/dev-workstation/bin/sharedserver || exit 1
+          ls -lh server/dev-workstation/bin/gameserver || exit 1
+          echo "✓ All binaries found"
+      
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: server-binaries
+          path: |
+            server/dev-workstation/bin/loginserver
+            server/dev-workstation/bin/sharedserver
+            server/dev-workstation/bin/gameserver
+          retention-days: 30
+          compression-level: 6
+      
+      - name: Build runtime Docker images
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        run: |
+          echo "Building runtime Docker images..."
+          
+          # Copy binaries to docker directories
+          mkdir -p server/docker/loginserver server/docker/sharedserver server/docker/gameserver
+          cp server/dev-workstation/bin/loginserver server/docker/loginserver/ || exit 1
+          cp server/dev-workstation/bin/sharedserver server/docker/sharedserver/ || exit 1
+          cp server/dev-workstation/bin/gameserver server/docker/gameserver/ || exit 1
+          
+          # Make binaries executable
+          chmod +x server/docker/loginserver/loginserver
+          chmod +x server/docker/sharedserver/sharedserver
+          chmod +x server/docker/gameserver/gameserver
+          
+          # Build runtime images
+          cd server/docker
+          docker-compose build --no-cache loginserver sharedserver gameserver
+      
+      - name: Save Docker images
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        run: |
+          echo "Saving Docker images..."
+          docker save \
+            darkeden-loginserver:latest \
+            darkeden-sharedserver:latest \
+            darkeden-gameserver:latest \
+            | gzip > darkeden-images.tar.gz
+          
+          ls -lh darkeden-images.tar.gz
+      
+      - name: Upload Docker images
+        if: github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master')
+        uses: actions/upload-artifact@v4
+        with:
+          name: docker-images
+          path: darkeden-images.tar.gz
+          retention-days: 7
+          compression-level: 1
+      
+      - name: Build summary
+        if: always()
+        run: |
+          echo "## Build Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Binaries Built" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ loginserver" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ sharedserver" >> $GITHUB_STEP_SUMMARY
+          echo "- ✅ gameserver" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### Artifacts" >> $GITHUB_STEP_SUMMARY
+          echo "- **server-binaries**: All three server executables" >> $GITHUB_STEP_SUMMARY
+          if [ "${{ github.event_name }}" == "push" ] && ([ "${{ github.ref }}" == "refs/heads/main" ] || [ "${{ github.ref }}" == "refs/heads/master" ]); then
+            echo "- **docker-images**: Pre-built Docker runtime images" >> $GITHUB_STEP_SUMMARY
+          fi
+

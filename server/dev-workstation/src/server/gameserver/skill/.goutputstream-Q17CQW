@@ -1,0 +1,3519 @@
+/////////////////////////////////////////////////////////////////////////////
+// Filename    : SkillUtil.cpp
+// Written by  : excel96
+// Description :
+//////////////////////////////////////////////////////////////////////////////
+
+#include "SkillUtil.h"
+#include "SkillInfo.h"
+#include "SkillHandler.h"
+#include "Player.h"
+#include "Monster.h"
+//#include "AttrBalanceInfo.h"
+#include "VampEXPInfo.h"
+#include "OustersEXPInfo.h"
+#include "SkillDomainInfoManager.h"
+#include "Party.h"
+#include "AlignmentManager.h"
+#include "ItemUtil.h"
+#include "ZoneUtil.h"
+#include "CreatureUtil.h"
+#include "Zone.h"
+#include "PrecedenceTable.h"
+#include "LogClient.h"
+#include "Thread.h"
+#include "HitRoll.h"
+#include "GamePlayer.h"
+#include "MasterLairInfoManager.h"
+#include "PacketUtil.h"
+#include "DynamicZone.h"
+#include "PetInfo.h"
+#include "billing/BillingInfo.h"
+#include <stdio.h>
+#include <math.h>
+
+#include "ItemFactoryManager.h"
+#include "EventItemUtil.h"
+#include "BalloonHeadbandUtil.h"
+
+#include "EffectAuraShield.h"
+#include "EffectAlignmentRecovery.h"
+#include "EffectEnemyErase.h"
+#include "EffectPrecedence.h"
+#include "EffectRevealer.h"
+#include "EffectMephisto.h"
+#include "EffectHymn.h"
+#include "EffectGrandMasterSlayer.h"
+#include "EffectGrandMasterVampire.h"
+#include "EffectGrandMasterOusters.h"
+#include "EffectSharpShield.h"
+#include "EffectAirShield.h"
+#include "EffectArmageddon.h"
+#include "EffectSleep.h"
+#include "EffectRequital.h"
+#include "EffectHandsOfFire.h"
+#include "EffectWaterBarrier.h"
+#include "EffectIceOfSoulStone.h"
+#include "EffectLightness.h"
+#include "EffectGreenStalker.h"
+#include "EffectBlockHead.h"
+#include "EffectDivineSpirits.h"
+#include "EffectRediance.h"
+#include "EffectExpansion.h"
+#include "EffectStoneSkin.h"
+#include "EffectFrozenArmor.h"
+#include "EffectIceFieldToCreature.h"
+#include "EffectExplosionWater.h"
+#include "EffectStriking.h"
+#include "EffectStriking2.h"
+#include "EffectBlindness.h"
+#include "EffectShareHP.h"
+
+#include "EffectCanEnterGDRLair.h"
+#include "EffectSwordOfThor.h"
+#include "EffectCRUSHINGSTORM.h"
+#include "EffectRADCHIA.h"
+#include "EffectInstallTurret.h"
+#include "EffectReactiveArmor.h"
+#include "EffectCauseCriticalWounds.h"
+#include "EffectParalyze.h"
+#include "EffectCHAINOFDEMON.h"
+#include "EffectSimplePassive.h"
+#include "EffectGrayDarkness.h"
+#include "EffectHoodlumStigma.h"
+#include "EffectBonusExp.h"
+
+#include "VariableManager.h"
+#include "SkillPropertyManager.h"
+#include "PKZoneInfoManager.h"
+#include "GQuestManager.h"
+#include "GDRLairManager.h"
+
+#include "SummonGroundElemental.h"
+
+#include "EventHeadCount.h"
+
+#include "Properties.h"
+#include "GameServerInfoManager.h"
+
+#include "DB.h"
+
+#include "mission/QuestManager.h"
+#include "mission/MonsterKillQuestStatus.h"
+#include "mission/EventQuestLootingManager.h"
+
+#include "Gpackets/GCLearnSkillReady.h"
+#include "Gpackets/GCRemoveFromGear.h"
+#include "Gpackets/GCStatusCurrentHP.h"
+#include "Gpackets/GCRemoveEffect.h"
+#include "Gpackets/GCAddEffect.h"
+#include "Gpackets/GCAddEffectToTile.h"
+#include "Gpackets/GCAddInjuriousCreature.h"
+#include "Gpackets/GCSkillFailed1.h"
+#include "Gpackets/GCSkillFailed2.h"
+#include "Gpackets/GCSystemMessage.h"
+#include "Gpackets/GCOtherModifyInfo.h"
+#include "Gpackets/GCKickMessage.h"
+#include "Gpackets/GCSkillToObjectOK4.h"
+#include "Gpackets/GCSkillToObjectOK6.h"
+
+#include "TimeChecker.h"
+
+
+#include "EffectSummonClay.h"
+#include "EffectHydroConvergence.h"
+#include "EffectHydroConvergenceBomb.h"
+
+#include "EffectSquallyBarrier1.h"
+#include "EffectSquallyBarrier2.h"
+
+// 20070910
+#include "EffectMistOfSoul.h"
+#include "war/WarSystem.h"
+#include "LevelWarZoneInfoManager.h"
+//////////////////////////////////////////////////////////////////////////////
+// data structure & helper functions
+//////////////////////////////////////////////////////////////////////////////
+typedef struct DomainStruct 
+{
+    int DomainType;
+    int DomainLevel;
+} SDomain;
+
+class isBig
+{
+public:
+	isBig () {};
+
+	bool operator () (const DomainStruct &t, const DomainStruct &b)
+	{
+		if (t.DomainLevel > b.DomainLevel)
+			return true;
+		else return false;
+	}
+};
+
+void
+checkFreeLevelLimit( PlayerCreature* pPC ) 
+	throw (Error)
+{
+	__BEGIN_TRY
+
+//	static const char MsgLevelLimitOver[] = "무료로 사용할 수 있는 레벨 제한에 도달해서";
+
+	// by sigi. 2002.11.19
+	// 유료 사용자가 아니거나
+	// 무료 사용기간이 남아있지 않으면(혹은 능력치 over) 짜른다.
+	// 애드빌 빌링 시스템은 사용하지 않고 사용자 제한은 하는 경우. by sigi. 2003.2.21
+#if defined(__PAY_SYSTEM_FREE_LIMIT__)
+
+	if (!pPC->isPayPlayAvaiable())
+	{
+		GamePlayer* pGamePlayer = dynamic_cast<GamePlayer*>(pPC->getPlayer());
+
+		pGamePlayer->kickPlayer( 30, KICK_MESSAGE_EXPIRE_FREEPLAY );
+
+		//pGamePlayer->setPenaltyFlag(PENALTY_TYPE_KICKED);
+/*		EventKick* pEventKick = new EventKick(pGamePlayer);
+		pEventKick->setDeadline(30*10);
+		pGamePlayer->addEvent(pEventKick);
+		// 몇 초후에 짤린다..고 보내준다.
+		//pEventKick->setMessage( MsgLevelLimitOver );
+		//pEventKick->sendMessage();
+
+		// 몇 초후에 짤린다..고 보내준다.
+		GCKickMessage gcKickMessage;
+		gcKickMessage.setType( KICK_MESSAGE_EXPIRE_FREEPLAY );
+		gcKickMessage.setSeconds( 30 );
+		pGamePlayer->sendPacket( &gcKickMessage );
+*/
+	}
+#endif
+
+	__END_CATCH
+}
+
+//////////////////////////////////////////////////////////////////////////////
+// 유료화존 경험치 뽀나스
+//////////////////////////////////////////////////////////////////////////////
+//const uint g_pVariableManager->getPremiumExpBonusPercent() = 150;
+
+
+//////////////////////////////////////////////////////////////////////////////
+// 공격자와 피공격자 사이의 파라미터를 계산해 최종 데미지를 산출한다.
+//////////////////////////////////////////////////////////////////////////////
+Damage_t computeDamage(Creature* pCreature, Creature* pTargetCreature)
+{
+	Assert(pCreature != NULL);
+	Assert(pTargetCreature != NULL);
+
+	Damage_t Damage       = 0;
+	bool     bCriticalHit = false;
+
+	try 
+	{
+		if (pCreature->isSlayer()) 
+		{
+			Slayer* pSlayer = dynamic_cast<Slayer*>(pCreature);
+			Assert(pSlayer != NULL);
+			Damage = computeSlayerDamage(pSlayer, pTargetCreature, bCriticalHit);
+		} 
+		else if (pCreature->isVampire()) 
+		{
+			Vampire* pVampire = dynamic_cast<Vampire *>(pCreature);
+			Assert(pVampire != NULL);
+			Damage = computeVampireDamage(pVampire, pTargetCreature, bCriticalHit);
+		} 
+		else if ( pCreature->isOusters() )
+		{
+			Ousters* pOusters = dynamic_cast<Ousters*>(pCreature);
+			Assert( pOusters != NULL);
+			Damage = computeOustersDamage(pOusters, pTargetCreature, bCriticalHit);
+		}
+		else if (pCreature->isMonster()) 
+		{
+			Monster* pMonster = dynamic_cast<Monster *>(pCreature);
+			Assert(pMonster != NULL);
+			Damage = computeMonsterDamage(pMonster, pTargetCreature, bCriticalHit);
+		}
+		else
+		{
+			// NPC라는 말인가...
+			return 0;
+		}
+	} 
+	catch (Throwable & t) 
+	{ 
+		cerr << t.toString() << endl; 
+	}
+
+	return Damage;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+// 공격자의 순수 데미지를 계산한다.
+//////////////////////////////////////////////////////////////////////////////
+Damage_t computePureDamage(Creature* pCreature)
+{
+	Damage_t Damage = 0;
+	
+	if ( pCreature == NULL )
+		return Damage;
+
+	if (pCreature->isSlayer()) 
+	{
+		Slayer* pSlayer = dynamic_cast<Slayer*>(pCreature);
+		Assert(pSlayer != NULL);
+		Damage = computePureSlayerDamage(pSlayer);
+	} 
+	else if (pCreature->isVampire()) 
+	{
+		Vampire* pVampire = dynamic_cast<Vampire *>(pCreature);
+		Assert(pVampire != NULL);
+		Damage = computePureVampireDamage(pVampire);
+	} 
+	else if ( pCreature->isOusters() )
+	{
+		Ousters* pOusters = dynamic_cast<Ousters*>(pCreature);
+		Assert(pOusters != NULL );
+		Damage = computePureOustersDamage(pOusters);
+	}
+	else if (pCreature->isMonster()) 
+	{
+		Monster* pMonster = dynamic_cast<Monster *>(pCreature);
+		Assert(pMonster != NULL);
+		Damage = computePureMonsterDamage(pMonster);
+	}
+	else
+	{
+		// NPC라는 말인가...
+		return 0;
+	}
+
+	return Damage;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+// 공격자와 피공격자 사이의 파라미터를 계산해 최종 데미지를 산출한다.
+// 위의 함수와 같으나, 이 함수를 부를 경우에는 내부적으로 크리티컬 
+// 히트와 관련된 부분이 처리된다.
+//////////////////////////////////////////////////////////////////////////////
+Damage_t computeDamage(Creature* pCreature, Creature* pTargetCreature, int CriticalBonus, bool& bCritical)
+{
+	Assert(pCreature != NULL);
+	Assert(pTargetCreature != NULL);
+
+	Damage_t Damage       = 0;
+	bool     bCriticalHit = HitRoll::isCriticalHit(pCreature, CriticalBonus);
+
+	try 
+	{
+		if (pCreature->isSlayer()) 
+		{
+			Slayer* pSlayer = dynamic_cast<Slayer*>(pCreature);
+			Assert(pSlayer != NULL);
+
+			Damage = computeSlayerDamage(pSlayer, pTargetCreature, bCriticalHit);
+		} 
+		else if (pCreature->isVampire()) 
+		{
+			Vampire* pVampire = dynamic_cast<Vampire *>(pCreature);
+			Assert(pVampire != NULL);
+			Damage = computeVampireDamage(pVampire, pTargetCreature, bCriticalHit);
+		} 
+		else if (pCreature->isOusters()) 
+		{
+			Ousters* pOusters = dynamic_cast<Ousters *>(pCreature);
+			Assert(pOusters != NULL);
+			Damage = computeOustersDamage(pOusters, pTargetCreature, bCriticalHit);
+		} 
+		else if (pCreature->isMonster()) 
+		{
+			Monster* pMonster = dynamic_cast<Monster *>(pCreature);
+			Assert(pMonster != NULL);
+			Damage = computeMonsterDamage(pMonster, pTargetCreature, bCriticalHit);
+		}
+		else
+		{
+			// NPC라는 말인가...
+			return 0;
+		}
+	} 
+	catch (Throwable & t) 
+	{ 
+		cerr << t.toString() << endl; 
+	}
+
+	bCritical = bCriticalHit;
+
+	// 크리티컬 히트이고, 맞는 놈이 몬스터라면 150%의 데미지를 주게 된다. 
+	if (bCritical && pTargetCreature->isMonster())
+	{
+		Damage = getPercentValue(Damage, 150);
+	}
+
+	return Damage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////////
+// 원래 데미지에서 프로텍션을 제외한 최종 데미지를 리턴한다.
+//////////////////////////////////////////////////////////////////////////////
+double computeFinalDamage(Damage_t minDamage, Damage_t maxDamage, Damage_t realDamage, Protection_t Protection, bool bCritical)
+{
+	// 크리티컬 히트라면 프로텍션을 고려하지 않고, 데미지 그대로 들어간다.
+	if (bCritical) return realDamage;
+
+	if ( Protection > 640 ) Protection = 640;
+
+	Damage_t FinalDamage;
+	FinalDamage = realDamage - ( realDamage * ( Protection / 8 ) ) / 100;
+	//FinalDamage = realDamage - ( realDamage * ( Protection / 10 ) ) / 100;
+
+	return max( 1, (int)FinalDamage );
+/*
+	Damage_t avgDamage   = (minDamage + maxDamage) >> 1;
+	int      DamageRatio = 100;
+
+	if (Protection < avgDamage)
+	{
+		DamageRatio = 100;
+	}
+	else if (Protection < getPercentValue(avgDamage, 150))
+	{
+		DamageRatio = 90;
+	}
+	else if (Protection < getPercentValue(avgDamage, 200))
+	{
+		DamageRatio = 80;
+	}
+	else if (Protection < getPercentValue(avgDamage, 250))
+	{
+		DamageRatio = 70;
+	}
+	else if (Protection < getPercentValue(avgDamage, 300))
+	{
+		DamageRatio = 60;
+	}
+	else
+	{
+		DamageRatio = 50;
+	}
+
+	return max(1, getPercentValue(realDamage, DamageRatio));
+*/
+}
+
+
+//////////////////////////////////////////////////////////////////////////////
+// 슬레이어 공격자와 피공격자 사이의 데미지를 계산한다.
+//////////////////////////////////////////////////////////////////////////////
+Damage_t computeSlayerDamage(Slayer* pSlayer, Creature* pTargetCreature, bool bCritical)
+{
+	Assert(pSlayer != NULL);
+	Assert(pTargetCreature != NULL);
+
+	Item*    pItem       = pSlayer->getWearItem(Slayer::WEAR_RIGHTHAND);
+	uint     timeband    = getZoneTimeband( pSlayer->getZone() );
+	double   FinalDamage = 0;
+
+	// 일단 맨손의 데미지를 받아온다.
+	Damage_t MinDamage  = pSlayer->getDamage(ATTR_CURRENT);
+	Damage_t MaxDamage  = pSlayer->getDamage(ATTR_MAX);
+
+	// 무기를 들고 있다면, min, max에 무기의 min, max를 계산해 준다.
+	if (pItem != NULL && pSlayer->isRealWearingEx(Slayer::WEAR_RIGHTHAND))
+	{
+		// 스트라이킹 데미지를 계산하는 부분을 Slayer::initAllStat() 부분으로
+		// 옮기면서 그곳에서 m_Damage[]를 세팅해 버리기 때문에, 여기서 더할 
+		// 필요가 없어졌다. -- 2002.01.17 김성민
+		//MinDamage += (pItem->getMinDamage() + pItem->getBonusDamage());
+		//MaxDamage += (pItem->getMaxDamage() + pItem->getBonusDamage());
+		MinDamage += pItem->getMinDamage();
+		MaxDamage += pItem->getMaxDamage();
+	}
+
+	// 실제 랜덤 데미지를 계산한다.
+	Damage_t RealDamage = max(1, Random(MinDamage, MaxDamage));
+
+	if (pTargetCreature->isSlayer())
+	{
+		Slayer* pTargetSlayer = dynamic_cast<Slayer*>(pTargetCreature);
+		Assert(pTargetSlayer != NULL);
+
+		Protection_t Protection = pTargetSlayer->getProtection();
+
+		FinalDamage = computeFinalDamage(MinDamage, MaxDamage, RealDamage, Protection, bCritical);
+	} 
+	else if (pTargetCreature->isVampire()) 
+	{
+		Vampire* pTargetVampire = dynamic_cast<Vampire*>(pTargetCreature);
+		Assert(pTargetVampire != NULL);
+
+		Protection_t Protection = pTargetVampire->getProtection();
+		Protection = (Protection_t)getPercentValue(Protection, VampireTimebandFactor[timeband]);
+
+		FinalDamage = computeFinalDamage(MinDamage, MaxDamage, RealDamage, Protection, bCritical);
+	} 
+	else if (pTargetCreature->isOusters()) 
+	{
+		Ousters* pTargetOusters = dynamic_cast<Ousters*>(pTargetCreature);
+		Assert(pTargetOusters != NULL);
+
+		Protection_t Protection = pTargetOusters->getProtection();
+
+		FinalDamage = computeFinalDamage(MinDamage, MaxDamage, RealDamage, Protection, bCritical);
+	} 
+	else if (pTargetCreature->isMonster()) 
+	{
+		Monster* pTargetMonster = dynamic_cast<Monster*>(pTargetCreature);
+		Assert(pTargetMonster != NULL);
+
+		Protection_t Protection = pTargetMonster->getProtection();
+		Protection = (Protection_t)getPercentValue(Protection, MonsterTimebandFactor[timeband]);
+
+#ifdef __UNDERWORLD__
+		if ( pTargetMonster->isUnderworld() || pTargetMonster->getMonsterType() == 599)
+		{
+			Protection = pTargetMonster->getProtection();
+		}
+#endif
+
+		FinalDamage = computeFinalDamage(MinDamage, MaxDamage, RealDamage, Protection, bCritical);
+	}
+	else
+	{
+		// NPC라는 말인가...
+		return 0;
+	}
+
+	// AbilityBalance.cpp에서 한다.
+	//FinalDamage += g_pVariableManager->getCombatSlayerDamageBonus();
+
+	return (Damage_t)FinalDamage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////////
+// 뱀파이어 공격자와 피공격자 사이의 데미지를 계산한다.
+//////////////////////////////////////////////////////////////////////////////
+Damage_t computeVampireDamage(Vampire* pVampire, Creature* pTargetCreature, bool bCritical)
+{
+	Assert(pVampire != NULL);
+	Assert(pTargetCreature != NULL);
+
+	double 	 FinalDamage = 0;
+	Damage_t MinDamage   = pVampire->getDamage(ATTR_CURRENT);
+	Damage_t MaxDamage   = pVampire->getDamage(ATTR_MAX);
+	uint     timeband    = getZoneTimeband( pVampire->getZone() );
+
+	// vampire 무기에 의한 데미지
+	Item*    pItem       = pVampire->getWearItem(Vampire::WEAR_RIGHTHAND);
+
+	// 무기를 들고 있다면, min, max에 무기의 min, max를 계산해 준다.
+	if (pItem != NULL && pVampire->isRealWearingEx(Vampire::WEAR_RIGHTHAND))
+	{
+		MinDamage += pItem->getMinDamage();
+		MaxDamage += pItem->getMaxDamage();
+	}
+
+	// 실제 랜덤 데미지를 계산한다.
+	Damage_t RealDamage = max(1, Random(MinDamage, MaxDamage));
+
+	RealDamage = (Damage_t)getPercentValue(RealDamage, VampireTimebandFactor[timeband]);
+
+	if (pTargetCreature->isSlayer()) 
+	{
+		Slayer* pTargetSlayer = dynamic_cast<Slayer*>(pTargetCreature);
+		Assert(pTargetSlayer != NULL);
+
+		Protection_t Protection = pTargetSlayer->getProtection();
+
+		FinalDamage = computeFinalDamage(MinDamage, MaxDamage, RealDamage, Protection, bCritical);
+	} 
+	else if (pTargetCreature->isVampire()) 
+	{
+		Vampire* pTargetVampire = dynamic_cast<Vampire*>(pTargetCreature);
+		Assert(pTargetVampire != NULL);
+
+		Protection_t Protection = pTargetVampire->getProtection();
+		Protection = (Protection_t)getPercentValue(Protection, VampireTimebandFactor[timeband]);
+
+		FinalDamage = computeFinalDamage(MinDamage, MaxDamage, RealDamage, Protection, bCritical);
+	} 
+	else if (pTargetCreature->isOusters()) 
+	{
+		Ousters* pTargetOusters = dynamic_cast<Ousters*>(pTargetCreature);
+		Assert(pTargetOusters != NULL);
+
+		Protection_t Protection = pTargetOusters->getProtection();
+
+		FinalDamage = computeFinalDamage(MinDamage, MaxDamage, RealDamage, Protection, bCritical);
+	} 
+	else if (pTargetCreature->isMonster())
+	{
+		Monster* pTargetMonster = dynamic_cast<Monster*>(pTargetCreature);
+		Assert(pTargetMonster != NULL);
+
+		Protection_t Protection = pTargetMonster->getProtection();
+		Protection = (Protection_t)getPercentValue(Protection, MonsterTimebandFactor[timeband]);
+
+#ifdef __UNDERWORLD__
+		if ( pTargetMonster->isUnderworld() || pTargetMonster->getMonsterType() == 599)
+		{
+			Protection = pTargetMonster->getProtection();
+		}
+#endif
+
+		FinalDamage = computeFinalDamage(MinDamage, MaxDamage, RealDamage, Protection, bCritical);
+	}
+	else
+	{
+		// NPC라는 말인가...
+		return 0;
+	}
+
+	// AbilityBalance.cpp에서 한다.
+	//FinalDamage += g_pVariableManager->getCombatVampireDamageBonus();
+
+	return (Damage_t)FinalDamage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////////
+// 아우스터스 공격자와 피공격자 사이의 데미지를 계산한다.
+//////////////////////////////////////////////////////////////////////////////
+Damage_t computeOustersDamage(Ousters* pOusters, Creature* pTargetCreature, bool bCritical)
+{
+	Assert(pOusters != NULL);
+	Assert(pTargetCreature != NULL);
+
+	double 	 FinalDamage = 0;
+	Damage_t MinDamage   = pOusters->getDamage(ATTR_CURRENT);
+	Damage_t MaxDamage   = pOusters->getDamage(ATTR_MAX);
+	uint     timeband    = getZoneTimeband( pOusters->getZone() );
+
+	// Ousters 무기에 의한 데미지
+	Item*    pItem       = pOusters->getWearItem(Ousters::WEAR_RIGHTHAND);
+
+	// 무기를 들고 있다면, min, max에 무기의 min, max를 계산해 준다.
+	if (pItem != NULL && pOusters->isRealWearingEx(Ousters::WEAR_RIGHTHAND))
+	{
+		MinDamage += pItem->getMinDamage();
+		MaxDamage += pItem->getMaxDamage();
+	}
+
+	// 실제 랜덤 데미지를 계산한다.
+	Damage_t RealDamage = max(1, Random(MinDamage, MaxDamage));
+
+	if (pTargetCreature->isSlayer()) 
+	{
+		Slayer* pTargetSlayer = dynamic_cast<Slayer*>(pTargetCreature);
+		Assert(pTargetSlayer != NULL);
+
+		Protection_t Protection = pTargetSlayer->getProtection();
+
+		FinalDamage = computeFinalDamage(MinDamage, MaxDamage, RealDamage, Protection, bCritical);
+	} 
+	else if (pTargetCreature->isVampire()) 
+	{
+		Vampire* pTargetVampire = dynamic_cast<Vampire*>(pTargetCreature);
+		Assert(pTargetVampire != NULL);
+
+		Protection_t Protection = pTargetVampire->getProtection();
+		Protection = (Protection_t)getPercentValue(Protection, VampireTimebandFactor[timeband]);
+
+		FinalDamage = computeFinalDamage(MinDamage, MaxDamage, RealDamage, Protection, bCritical);
+	} 
+	else if (pTargetCreature->isOusters()) 
+	{
+		Ousters* pTargetOusters = dynamic_cast<Ousters*>(pTargetCreature);
+		Assert(pTargetOusters != NULL);
+
+		Protection_t Protection = pTargetOusters->getProtection();
+
+		FinalDamage = computeFinalDamage(MinDamage, MaxDamage, RealDamage, Protection, bCritical);
+	} 
+	else if (pTargetCreature->isMonster())
+	{
+		Monster* pTargetMonster = dynamic_cast<Monster*>(pTargetCreature);
+		Assert(pTargetMonster != NULL);
+
+		Protection_t Protection = pTargetMonster->getProtection();
+		Protection = (Protection_t)getPercentValue(Protection, MonsterTimebandFactor[timeband]);
+
+#ifdef __UNDERWORLD__
+		if ( pTargetMonster->isUnderworld() || pTargetMonster->getMonsterType() == 599)
+		{
+			Protection = pTargetMonster->getProtection();
+		}
+#endif
+
+		FinalDamage = computeFinalDamage(MinDamage, MaxDamage, RealDamage, Protection, bCritical);
+	}
+	else
+	{
+		// NPC라는 말인가...
+		return 0;
+	}
+
+	// AbilityBalance.cpp에서 한다.
+	//FinalDamage += g_pVariableManager->getCombatOustersDamageBonus();
+
+	return (Damage_t)FinalDamage;
+}
+
+
+//////////////////////////////////////////////////////////////////////////////
+// 몬스터 공격자와 피공격자 사이의 데미지를 계산한다.
+//////////////////////////////////////////////////////////////////////////////
+Damage_t computeMonsterDamage(Monster* pMonster, Creature* pTargetCreature, bool bCritical)
+{
+	Assert(pMonster != NULL);
+	Assert(pTargetCreature != NULL);
+
+	double   FinalDamage = 0;
+	Damage_t MinDamage   = pMonster->getDamage(ATTR_CURRENT);
+	Damage_t MaxDamage   = pMonster->getDamage(ATTR_MAX);
+	Damage_t RealDamage  = max(1, Random(MinDamage, MaxDamage));
+	uint     timeband    = getZoneTimeband( pMonster->getZone() );
+
+	RealDamage = (Damage_t)getPercentValue(RealDamage, MonsterTimebandFactor[timeband]);
+
+	if (pTargetCreature->isSlayer()) 
+	{
+		Slayer* pTargetSlayer = dynamic_cast<Slayer*>(pTargetCreature);
+		Assert(pTargetSlayer != NULL);
+
+		Protection_t Protection = pTargetSlayer->getProtection();
+
+		FinalDamage = computeFinalDamage(MinDamage, MaxDamage, RealDamage, Protection, bCritical);
+	} 
+	else if (pTargetCreature->isVampire()) 
+	{
+		Vampire* pTargetVampire = dynamic_cast<Vampire*>(pTargetCreature);
+		Assert(pTargetVampire != NULL);
+
+		Protection_t Protection = pTargetVampire->getProtection();
+		Protection = (Protection_t)getPercentValue(Protection, VampireTimebandFactor[timeband]);
+
+		FinalDamage = computeFinalDamage(MinDamage, MaxDamage, RealDamage, Protection, bCritical);
+	} 
+	else if (pTargetCreature->isOusters()) 
+	{
+		Ousters* pTargetOusters = dynamic_cast<Ousters*>(pTargetCreature);
+		Assert(pTargetOusters != NULL);
+
+		Protection_t Protection = pTargetOusters->getProtection();
+
+		FinalDamage = computeFinalDamage(MinDamage, MaxDamage, RealDamage, Protection, bCritical);
+	} 
+	else if (pTargetCreature->isMonster())
+	{
+		Monster* pTargetMonster = dynamic_cast<Monster*>(pTargetCreature);
+		Assert(pTargetMonster != NULL);
+
+		Protection_t Protection = pTargetMonster->getProtection();
+		Protection = (Protection_t)getPercentValue(Protection, MonsterTimebandFactor[timeband]);
+
+#ifdef __UNDERWORLD__
+		if ( pTargetMonster->isUnderworld() || pTargetMonster->getMonsterType() == 599)
+		{
+			Protection = pTargetMonster->getProtection();
+		}
+#endif
+
+		FinalDamage = computeFinalDamage(MinDamage, MaxDamage, RealDamage, Protection, bCritical);
+	}
+	else
+	{
+		// NPC라는 말인가?
+		return 0;
+	}
+
+	return (Damage_t)FinalDamage;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+// resistance를 고려한 마법 데미지를 계산한다.
+//////////////////////////////////////////////////////////////////////////////
+Damage_t computeMagicDamage(Creature* pTargetCreature, int Damage, SkillType_t SkillType, bool bVampire, Creature* pAttacker)
+{
+	Assert(pTargetCreature != NULL);
+
+	SkillInfo* pSkillInfo = g_pSkillInfoManager->getSkillInfo(SkillType);
+	Assert(pSkillInfo != NULL);
+
+	int MagicDomain = pSkillInfo->getMagicDomain();
+	int MagicLevel  = pSkillInfo->getLevel();
+
+	int Resist = pTargetCreature->getResist(MagicDomain);
+
+///////////////////////////////////////////////////////////////////////
+//	올저항 관련 계산 추가 MAGIC_DOMAIN_NODOMAIN 인 마법에 적용 단 뱀파는 뺀다.
+	if( MAGIC_DOMAIN_NO_DOMAIN == MagicDomain )
+		Resist = pTargetCreature->getResist(MAGIC_DOMAIN_ALLRES);
+
+	if ( pAttacker != NULL && pAttacker->isVampire() )
+	{
+//		cout << "before mastery " << Resist << endl;
+		Vampire* pVampire = dynamic_cast<Vampire*>(pAttacker);
+		if ( pVampire != NULL )
+		{
+			if ( pSkillInfo->getMagicDomain() >= MAGIC_DOMAIN_POISON && pSkillInfo->getMagicDomain() <= MAGIC_DOMAIN_BLOOD )
+			{
+				int mastery = pVampire->getMastery( pSkillInfo->getMagicDomain() );
+				Resist = getPercentValue( Resist, 100-mastery );
+			}
+		}
+//		cout << "after mastery " << Resist << endl;
+	}
+
+#ifdef __CHINA_SERVER__
+	if ( bVampire )
+		Resist = (int)(Resist / 1.2);
+
+	// 저항력에 따라 데미지를 가감한다.
+	int penalty = (int)(MagicLevel/5.0 - Resist);
+	penalty = min(penalty, 100);
+	penalty = max(penalty, -100);
+
+	Damage = getPercentValue(Damage, 100 + penalty);
+	return (Damage_t)max(0, (int)Damage);
+#else
+	float penalty = 0.0;
+//////////////////////////////////////////////////////////////////////////////
+//	올저항 관련 계산식 추가 아우와 슬레만 적용	
+//	뱀파 무속성 스킬이 있기에 뱀파체크 추가
+	if( MAGIC_DOMAIN_NO_DOMAIN == MagicDomain)
+	{
+		if( (pAttacker != NULL) && (pAttacker->isVampire()))
+		{
+			penalty = 0;
+//			cout << "( (pAttacker != NULL) && (pAttacker->isVampire()))" << endl;
+		}
+		else
+		{
+			penalty = Resist / 500.0; // float 형 계산할땐 .0 반드시 붙이자 ㅋㅋ
+//			cout << "MAGIC_DOMAIN_NO_DOMAIN penalty : " << penalty << "Resist : " << Resist << endl;
+			penalty = min(penalty, 0.9f);
+//			cout << "MAGIC_DOMAIN_NO_DOMAIN penalty : " << penalty << endl;
+		}
+	}
+	else
+	{
+		penalty = 1.5 * ( Resist - (MagicLevel/5.0) ) / ( Resist - (MagicLevel/5.0 ) + 100.0 );
+		penalty = max(penalty, -0.2f);
+//		cout << "penalty : " << penalty << endl;
+	}
+
+
+	Damage = (int)(Damage * ( 1.0 - penalty ));
+
+	return (Damage_t)max(0, (int)Damage);
+#endif
+}
+
+//////////////////////////////////////////////////////////////////////////////
+// 리스틀릿을 고려한 아우스터즈 마법 데미지를 계산한다.
+//////////////////////////////////////////////////////////////////////////////
+Damage_t computeOustersMagicDamage(Ousters* pOusters, Creature* pTargetCreature, int Damage, SkillType_t SkillType)
+{
+	Assert( pOusters != NULL );
+
+	Item* pWeapon = pOusters->getWearItem( Ousters::WEAR_RIGHTHAND );
+	if ( pWeapon == NULL
+		|| pWeapon->getItemClass() != Item::ITEM_CLASS_OUSTERS_WRISTLET ) return 0;
+
+	Damage_t MinDamage = pWeapon->getMinDamage();
+	Damage_t MaxDamage = pWeapon->getMaxDamage();
+
+	Damage_t RealDamage = max(1, Random(MinDamage, MaxDamage));
+
+	return RealDamage + Damage;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+// 타겟에게 미치는 은 데미지를 계산한다.
+//////////////////////////////////////////////////////////////////////////////
+Damage_t computeSlayerSilverDamage(Creature* pCreature, int Damage, ModifyInfo* pMI)
+{
+	Assert(pCreature != NULL);
+
+	// 슬레이어가 아니라면 은 데미지가 나올 이유가 없다.
+	if (pCreature->isSlayer() == false) return 0;
+
+	Slayer* pSlayer = dynamic_cast<Slayer*>(pCreature);
+	Assert(pSlayer != NULL);
+
+	// 무기가 있는지 검사하고, 없다면 0을 리턴한다.
+	Item* pWeapon = pSlayer->getWearItem(Slayer::WEAR_RIGHTHAND);
+	if (pWeapon == NULL) return 0;
+
+	Damage_t silverDamage = 0;
+
+	if (isMeleeWeapon(pWeapon))
+	{
+		// 성직자 무기일 경우에는, 기본적으로 10%의 은 데미지를 준다.
+		if (isClericWeapon(pWeapon))
+		{
+			silverDamage = max(1, (int)(Damage*0.1));
+			silverDamage = min((int)silverDamage, (int)pWeapon->getSilver());
+
+			if (silverDamage > 0)
+			{
+				pWeapon->setSilver(pWeapon->getSilver() - silverDamage);
+				//pWeapon->save(pSlayer->getName(), STORAGE_GEAR, 0, Slayer::WEAR_RIGHTHAND, 0);
+
+				if (pMI != NULL) pMI->addShortData(MODIFY_SILVER_DURABILITY, pWeapon->getSilver());
+			}
+
+			// 기본으로 들어가는 10%의 은 데미지
+			silverDamage += max(1, (int)(Damage*0.1));
+		}
+		// 성직자 무기가 아닐 경우에는, 은 도금을 했을 때만 은 데미지를 준다.
+		else
+		{
+			silverDamage = max(1, (int)(Damage*0.1));
+			silverDamage = min((int)silverDamage, (int)pWeapon->getSilver());
+
+			if (silverDamage > 0)
+			{
+				pWeapon->setSilver(pWeapon->getSilver() - silverDamage);
+				//pWeapon->save(pSlayer->getName(), STORAGE_GEAR, 0, Slayer::WEAR_RIGHTHAND, 0);
+
+				if (pMI != NULL) pMI->addShortData(MODIFY_SILVER_DURABILITY, pWeapon->getSilver());
+			}
+		}
+	}
+	else if (isArmsWeapon(pWeapon) && pWeapon->getSilver() > 0)
+	{
+		// 총 계열의 무기라면, 은 탄알이 나가는 것이므로,
+		// 무기 자체의 은을 줄이면 안 된다. 이것은 외부에서,
+		// 즉 총알을 줄이는 부분에서 처리하기로 한다.
+		silverDamage = max(1, (int)(Damage*0.1));
+	}
+
+	return silverDamage;
+}
+
+void computeCriticalBonus(Ousters* pOusters, SkillType_t skillType, Damage_t& Damage, bool& bCriticalHit)
+{
+	switch ( skillType )
+	{
+		case SKILL_KASAS_ARROW:
+		case SKILL_BLAZE_BOLT:
+		case SKILL_EARTHS_TEETH:
+		case SKILL_HANDS_OF_NIZIE:
+		case SKILL_STONE_AUGER:
+		case SKILL_EMISSION_WATER:
+		case SKILL_BEAT_HEAD:
+		case SKILL_MAGNUM_SPEAR:
+		case SKILL_FIRE_PIERCING:
+		case SKILL_SUMMON_FIRE_ELEMENTAL:
+		case SKILL_ICE_LANCE:
+		case SKILL_EXPLOSION_WATER:
+		case SKILL_METEOR_STORM:
+			{
+				OustersSkillSlot* pSkillSlot = pOusters->hasSkill( SKILL_CRITICAL_MAGIC );
+				if ( pSkillSlot == NULL ) return;
+
+				SkillLevel_t level = pSkillSlot->getExpLevel();
+
+				int Ratio = 5 + ( level / 3 );
+				if ( (rand()%100) < Ratio )
+				{
+					bCriticalHit = true;
+					if ( level <= 15 )
+					{
+						Damage += (Damage_t)(Damage * level / 19.5);
+					}
+					else
+					{
+						int bonus = (Damage_t)(Damage * ( 0.1 + ( level / 75.0 ) ));
+						if ( level == 30 ) bonus = (Damage_t)(bonus * 1.1);
+
+						Damage += bonus;
+					}
+				}
+			}
+		case SKILL_FLAME_SPIKE:
+                    {
+                             OustersSkillSlot* pSkillSlot = pOusters->hasSkill( SKILL_CRITICAL_MAGIC );
+				if ( pSkillSlot == NULL ) return;
+
+				SkillLevel_t level = 30;
+
+				int Ratio = 5 + ( level / 3 );
+				if ( (rand()%100) < Ratio )
+				{
+					bCriticalHit = true;
+				        int bonus = (Damage_t)(Damage * ( 0.1 + ( level / 75.0 ) ));
+					 bonus = (Damage_t)(bonus * 1.1);
+
+				        Damage += bonus;
+				}
+                     }
+		default:
+			return;
+	}
+}
+
+RankExp_t computeRankExp(int myLevel, int otherLevel) // by sigi. 2002.12.31
+{
+	RankExp_t rankExp = 0;
+
+	if (myLevel!=0 && otherLevel!=0)
+	{
+		int checkValue = otherLevel * 100 / myLevel;
+
+		if (checkValue > 120)
+		{
+			rankExp = (otherLevel-myLevel)*(otherLevel-myLevel)/10 + otherLevel*100/myLevel;
+		}
+		else
+		{
+			rankExp = otherLevel*100/myLevel - 10;
+		}
+
+		rankExp = max(0, (int)rankExp);
+
+		// by sigi. 2002.12.31
+		rankExp = getPercentValue( rankExp, g_pVariableManager->getVariable( RANK_EXP_GAIN_PERCENT ) );
+	}
+
+	rankExp = getPercentValue( rankExp, g_pVariableManager->getPremiumExpBonusPercent() );
+
+	return rankExp;
+}
+
+//////////////////////////////////////////////////////////////////////////////
+// Creature를 죽였을때의 효과
+//
+// 죽은 사람에게 KillCount를 증가시켜준다. --> 계급 경험치
+// by sigi. 2002.8.31
+//////////////////////////////////////////////////////////////////////////////
+void
+affectKillCount(Creature* pAttacker, Creature* pDeadCreature)
+{
+	// [처리할 필요 없는 경우]
+	// 공격한 사람이 없거나
+	// 죽은애가 없거나
+	// 공격한 사람이 사람이 아니거나 -_-;
+	// 죽은애가 죽은게 아니면 -_-; 
+	if (pAttacker==NULL 
+		|| pDeadCreature==NULL
+		|| !pAttacker->isPC()
+		|| pDeadCreature->isAlive())
+	{
+		return;
+	}
+
+	// 공격자가 슬레이어일 경우, 공격 폭주 포인트를 준다.
+	if ( pAttacker->isSlayer() )
+	{
+		Slayer* pSlayer = dynamic_cast<Slayer*>(pAttacker);
+		Assert( pSlayer != NULL );
+
+		SkillDomainType_t HighestDomain = pSlayer->getHighestSkillDomain();
+		if ( HighestDomain == SKILL_DOMAIN_BLADE || HighestDomain == SKILL_DOMAIN_SWORD || HighestDomain == SKILL_DOMAIN_GUN )
+		{
+			pSlayer->increaseAttackBloodBurstPoint( 6 );
+		}
+		else if ( HighestDomain == SKILL_DOMAIN_HEAL || HighestDomain == SKILL_DOMAIN_ENCHANT )
+		{
+			pSlayer->increaseAttackBloodBurstPoint( 12 );
+		}
+
+		GCModifyInformation gcMI;
+		gcMI.addShortData( MODIFY_ATTACK_BLOOD_BURST_POINT, pSlayer->getAttackBloodBurstPoint() );
+
+		pSlayer->getPlayer()->sendPacket( &gcMI );
+	}
+
+#ifdef __UNDERWORLD__
+	if ( pDeadCreature->isMonster() )
+	{
+		Monster* pMonster = dynamic_cast<Monster*>(pDeadCreature);
+		Assert( pMonster != NULL );
+
+		if ( pMonster->isUnderworld() )
+		{
+			pMonster->setUnderworld(false);
+			giveUnderworldGift(pAttacker);
+		}
+	}
+#endif
+
+	if ( pDeadCreature->isMonster() )
+	{
+		Monster* pMonster = dynamic_cast<Monster*>(pDeadCreature);
+		
+		if ( pMonster->getLastKiller() == 0 )
+			pMonster->setLastKiller( pAttacker->getObjectID() );
+
+		if ( g_pVariableManager->getVariable(COUNT_KILL_MONSTER) != 0 )
+		{
+			Statement* pStmt = NULL;
+			
+			BEGIN_DB
+			{
+				static uint Dimension =	g_pConfig->getPropertyInt( "Dimension" );
+				static uint WorldID = 	g_pConfig->getPropertyInt( "WorldID" );
+				uint DWorldID = Dimension * 3 + WorldID;
+				pStmt = g_pDatabaseManager->getConnection("DARKEDEN")->createStatement();
+				pStmt->executeQuery( "INSERT INTO MonsterKillLog VALUES ( %u, %u, %u, now() )",
+										DWorldID, pMonster->getZoneID(), pMonster->getMonsterType() );
+
+				SAFE_DELETE( pStmt );
+			}
+			END_DB( pStmt )
+		}
+	}
+
+	int myLevel = 0;
+	int otherLevel = 0;
+	int bonusPercent = 100;
+
+	if (pAttacker->isSlayer())
+	{
+		// 슬레이어가 슬레이어를 죽인 경우
+		if (pDeadCreature->isSlayer()) return;
+
+		Slayer* pSlayer = dynamic_cast<Slayer*>(pAttacker);
+		myLevel = pSlayer->getHighestSkillDomainLevel();
+
+		// 슬레이어일 경우 무기를 들고 있지 않다면 무시한다.
+		if ( !pSlayer->isRealWearingEx( Slayer::WEAR_RIGHTHAND ) )
+			return;
+
+		// 슬레이어가 뱀파이어를 죽인 경우
+		if (pDeadCreature->isVampire())
+		{
+			Vampire* pVampire = dynamic_cast<Vampire*>(pDeadCreature);
+			otherLevel = pVampire->getLevel();
+			bonusPercent = 150;
+		}
+		// 슬레이어가 아우스터스를 죽인 경우
+		else if (pDeadCreature->isOusters())
+		{
+			Ousters* pOusters = dynamic_cast<Ousters*>(pDeadCreature);
+			otherLevel = pOusters->getLevel();
+			bonusPercent = 150;
+		}
+		// 슬레이어가 몬스터를 죽인 경우
+		else if (pDeadCreature->isMonster())
+		{
+			Monster* pMonster = dynamic_cast<Monster*>(pDeadCreature);
+
+			// 마스터는 MasterLairManager에서 처리한다.
+			if (pMonster->isMaster())
+			{
+				// last kill한 사람은 경험치 한번 더 먹는다.
+				pSlayer->increaseRankExp( MASTER_KILL_RANK_EXP );
+				return;
+			}
+
+			otherLevel = pMonster->getLevel();
+		}
+		else return;
+	}
+	else if (pAttacker->isVampire())
+	{
+		// 뱀파이어가 뱀파이어를 죽인 경우
+		if (pDeadCreature->isVampire()) return;
+
+		Vampire* pVampire = dynamic_cast<Vampire*>(pAttacker);
+		myLevel = pVampire->getLevel();
+
+		// 뱀파이어가 슬레이어를 죽인 경우
+		if (pDeadCreature->isSlayer())
+		{
+			Slayer* pSlayer = dynamic_cast<Slayer*>(pDeadCreature);
+			otherLevel = pSlayer->getHighestSkillDomainLevel();
+			bonusPercent = 150;
+		}
+		// 뱀파이어가 아우스터스를 죽인 경우
+		else if (pDeadCreature->isOusters())
+		{
+			Ousters* pOusters = dynamic_cast<Ousters*>(pDeadCreature);
+			otherLevel = pOusters->getLevel();
+			bonusPercent = 150;
+		}
+		// 뱀파이어가 몬스터를 죽인 경우
+		else if (pDeadCreature->isMonster())
+		{
+			Monster* pMonster = dynamic_cast<Monster*>(pDeadCreature);
+
+			// 마스터는 MasterLairManager에서 처리한다.
+			if (pMonster->isMaster())
+			{
+				// last kill한 사람은 경험치 한번 더 먹는다.
+				pVampire->increaseRankExp( MASTER_KILL_RANK_EXP );
+				return;
+			}
+
+			otherLevel = pMonster->getLevel();
+		}
+		else return;
+	}
+	else if (pAttacker->isOusters())
+	{
+		// 아우스터스가 아우스터스를 죽인 경우
+		if (pDeadCreature->isOusters()) return;
+
+		Ousters* pOusters = dynamic_cast<Ousters*>(pAttacker);
+		myLevel = pOusters->getLevel();
+
+		// 아우스터스가가 슬레이어를 죽인 경우
+		if (pDeadCreature->isSlayer())
+		{
+			Slayer* pSlayer = dynamic_cast<Slayer*>(pDeadCreature);
+			otherLevel = pSlayer->getHighestSkillDomainLevel();
+			bonusPercent = 150;
+		}
+		// 아우스터즈가 뱀파이어를 죽인 경우
+		if (pDeadCreature->isVampire())
+		{
+			Vampire* pVampire = dynamic_cast<Vampire*>(pDeadCreature);
+			otherLevel = pVampire->getLevel();
+			bonusPercent = 150;
+		}
+		// 뱀파이어가 몬스터를 죽인 경우
+		else if (pDeadCreature->isMonster())
+		{
+			Monster* pMonster = dynamic_cast<Monster*>(pDeadCreature);
+
+			// 마스터는 MasterLairManager에서 처리한다.
+			if (pMonster->isMaster())
+			{
+				// last kill한 사람은 경험치 한번 더 먹는다.
+				pOusters->increaseRankExp( MASTER_KILL_RANK_EXP );
+				return;
+			}
+
+			otherLevel = pMonster->getLevel();
+		}
+		else return;
+	}
+	else return;
+
+	PlayerCreature* pPC = dynamic_cast<PlayerCreature*>(pAttacker);
+
+	if ( pDeadCreature->isMonster() )
+	{
+		Monster* pMonster = dynamic_cast<Monster*>(pDeadCreature);
+		PrecedenceTable* pTable = pMonster->getPrecedenceTable();
+		
+//		if ( pMonster->getLastKiller() == 0 )
+//			pMonster->setLastKiller( pAttacker->getObjectID() );
+
+		if ( pMonster->getMonsterType() == 722 )
+		{
+			if ( pPC->getPartyID() == 0 )
+			{
+				if ( !pPC->isFlag( Effect::EFFECT_CLASS_CAN_ENTER_GDR_LAIR ) )
+				{
+					EffectCanEnterGDRLair* pEffect = new EffectCanEnterGDRLair(pPC);
+					pEffect->setDeadline(216000);
+
+					pPC->setFlag( pEffect->getEffectClass() );
+					pPC->addEffect( pEffect );
+
+					pEffect->create( pPC->getName() );
+
+					GCAddEffect gcAddEffect;
+					gcAddEffect.setObjectID( pPC->getObjectID() );
+					gcAddEffect.setEffectID( pEffect->getSendEffectClass() );
+					gcAddEffect.setDuration( 21600 );
+
+					pPC->getZone()->broadcastPacket( pPC->getX(), pPC->getY(), &gcAddEffect );
+				}
+//					addSimpleCreatureEffect( pPC, Effect::EFFECT_CLASS_CAN_ENTER_GDR_LAIR, 216000 );
+			}
+			else
+			{
+				LocalPartyManager* pLPM = pPC->getLocalPartyManager();
+				Assert( pLPM != NULL );
+				pLPM->shareGDRLairEnter( pPC->getPartyID(), pPC );
+			}
+
+			// 2006 12 20 맹인의 피리 없애 버림 ㅡ_ㅡ;
+//			Item* pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EVENT_ITEM, 29, list<OptionType_t>() );
+//			pMonster->setQuestItem( pItem );
+		}
+
+//1223 wlzzi - 12월 이벤트 ----!! 연변루돌프가 과거 이벤트용으로 사용될 때의... 잔재 ... 퀘스트 아이템 지급을 막는다.
+/*
+		if ( ( pMonster->getMonsterType() == 359 || pMonster->getMonsterType() == 361 )
+			&& pPC->getLevel() < 60 )
+		{
+			Item* pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EVENT_GIFT_BOX, 21, list<OptionType_t>() );
+			pMonster->setQuestItem( pItem );
+		}
+
+		if ( ( pMonster->getMonsterType() == 358 || pMonster->getMonsterType() == 360 )
+			&& pPC->getLevel() >= 60 )
+		{
+			Item* pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EVENT_GIFT_BOX, 21, list<OptionType_t>() );
+			pMonster->setQuestItem( pItem );
+		}
+*/
+		
+		if ( pTable != NULL && pTable->canGainRankExp( pPC ) )
+		{
+			QuestManager* pQM = pPC->getQuestManager();
+
+			if ( pQM != NULL && pQM->killedMonster( pMonster ) )
+			{
+				pPC->sendCurrentQuestInfo();
+			}
+			else
+			{
+				pPC->getGQuestManager()->killedMonster(pMonster);
+			}
+
+/*			if ( pMonster->getQuestItem() == NULL )
+			{
+				int value = rand()%1000;
+				Item* pItem = NULL;
+				if ( value < 2 )
+				{
+					// 멀티팩 4X6
+					pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_SUB_INVENTORY, 1, list<OptionType_t>() );
+				}
+				else if ( value < 4 )
+				{
+					// 펫 속성 초기화 물약
+					pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_PET_ENCHANT_ITEM, 22, list<OptionType_t>() );
+				}
+				else if ( value < 6 )
+				{
+					// 계급 스킬 초기화 물약
+					pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_DYE_POTION, 64, list<OptionType_t>() );
+				}
+				else if ( value < 8 )
+				{
+					// 매지컬 펫 인챈트
+					pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_PET_ENCHANT_ITEM, 24, list<OptionType_t>() );
+				}
+				if ( value < 2 )
+				{
+					// 옐로 스톤
+					pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EVENT_STAR, 22, list<OptionType_t>() );
+				}
+				else if ( value < 4 )
+				{
+					// 오라 스톤
+					pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_DYE_POTION, 58 + (rand()%4), list<OptionType_t>() );
+				}
+				else if ( value < 9 )
+				{
+					// 멀티팩
+					pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_SUB_INVENTORY, 0, list<OptionType_t>() );
+				}
+
+				pMonster->setQuestItem( pItem );
+				logEventItemCount( pItem );
+			}
+			*/
+
+			if ( g_pEventQuestLootingManager->killed( pPC, pMonster ) )
+				pTable->setQuestHostName( pPC->getName() );
+
+			if ( pMonster->getQuestItem() == NULL && g_pVariableManager->getVariable(PROLOGUE_QUEST_ITEM_RATIO) != 0 && canGiveEventItem(pPC, pMonster) )
+			{
+				bool bSuccess = ( rand() % g_pVariableManager->getVariable(PROLOGUE_QUEST_ITEM_RATIO) ) == 0;
+
+				if ( bSuccess )
+				{
+					if ( pPC->isSlayer() )
+						pMonster->setQuestItem( g_pItemFactoryManager->createItem( Item::ITEM_CLASS_COMMON_QUEST_ITEM, 0, list<OptionType_t>() ) );
+					else if ( pPC->isVampire() )
+						pMonster->setQuestItem( g_pItemFactoryManager->createItem( Item::ITEM_CLASS_COMMON_QUEST_ITEM, 1, list<OptionType_t>() ) );
+					else if ( pPC->isOusters() )
+						pMonster->setQuestItem( g_pItemFactoryManager->createItem( Item::ITEM_CLASS_COMMON_QUEST_ITEM, 2, list<OptionType_t>() ) );
+				}
+			}
+
+			if ( pMonster->getQuestItem() == NULL && g_pVariableManager->getVariable(EVENT_FALL_2005 ) != 0 )
+			{
+				Item* pItem = getFall2005Item( getFall2005ItemKind( pPC, pMonster ) );
+				pMonster->setQuestItem( pItem );
+				if ( pItem != NULL ) logEventItemCount(pItem);
+			}
+
+			if ( pMonster->getQuestItem() == NULL && g_pVariableManager->getVariable(EVENT_NEW_YEAR_2005) != 0 )
+			{
+				Item* pItem = getNewYear2005Item( getNewYear2005ItemKind( pPC, pMonster ) );
+				pMonster->setQuestItem( pItem );
+				if ( pItem != NULL ) logEventItemCount(pItem);
+			}
+
+			if ( pMonster->getQuestItem() == NULL && g_pVariableManager->isEventMoonCard() )
+			{
+				Item* pItem = getCardItem( getCardKind( pPC, pMonster ) );
+//				setItemGender( pItem, (pPC->getSex()==FEMALE)?GENDER_FEMALE:GENDER_MALE );
+				pMonster->setQuestItem( pItem );
+			}
+
+			if ( pMonster->getQuestItem() == NULL && g_pVariableManager->isEventLuckyBag() )
+			{
+				Item* pItem = getLuckyBagItem( getLuckyBagKind( pPC, pMonster ) );
+				pMonster->setQuestItem( pItem );
+			}
+
+			if ( pMonster->getQuestItem() == NULL && g_pTimeChecker->isInPeriod(TIME_PERIOD_ITEM_DROP) && canGiveEventItem(pPC, pMonster) )
+			{
+				int value = rand() % 100000;
+
+				if ( ( value -= g_pVariableManager->getVariable(TIME_PERIOD_MEGAPHONE_RATIO) ) < 0 )
+				{
+					pMonster->setQuestItem( g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EFFECT_ITEM, 0, list<OptionType_t>() ) );
+				}
+				else if ( ( value -= g_pVariableManager->getVariable(TIME_PERIOD_TRANSLATOR_RATIO) ) < 0 )
+				{
+					pMonster->setQuestItem( g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EFFECT_ITEM, 3, list<OptionType_t>() ) );
+				}
+				else if ( ( value -= g_pVariableManager->getVariable(TIME_PERIOD_TRANSKIT_RATIO) ) < 0 )
+				{
+					pMonster->setQuestItem( g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EVENT_STAR, 16, list<OptionType_t>() ) );
+				}
+				else if ( ( value -= g_pVariableManager->getVariable(TIME_PERIOD_DRAGON_RATIO) ) < 0 )
+				{
+					pMonster->setQuestItem( g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EVENT_ETC, 3, list<OptionType_t>() ) );
+				}
+				else if ( ( value -= g_pVariableManager->getVariable(TIME_PERIOD_STORM_RATIO) ) < 0 )
+				{
+					pMonster->setQuestItem( g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EVENT_ETC, 13, list<OptionType_t>() ) );
+				}
+				else if ( ( value -= g_pVariableManager->getVariable(TIME_PERIOD_WIDE_RATIO) ) < 0 )
+				{
+					pMonster->setQuestItem( g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EVENT_ETC, 5 - (value%4), list<OptionType_t>() ) );
+				}
+				else if ( ( value -= g_pVariableManager->getVariable(TIME_PERIOD_RUNNING_RATIO) ) < 0 )
+				{
+					pMonster->setQuestItem( g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EVENT_ETC, 9 - (value%4), list<OptionType_t>() ) );
+				}
+			}
+
+			if ( pMonster->getQuestItem() == NULL && g_pVariableManager->getVariable(NICKNAME_PEN_EVENT)!=0 && canGiveEventItem(pPC, pMonster))
+			{
+				int value = rand() % 100000;
+				if ( value < g_pVariableManager->getVariable(NICKNAME_PEN_RATIO) )
+				{
+					Item* pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EVENT_GIFT_BOX, 22, list<OptionType_t>() );
+					pMonster->setQuestItem( pItem );
+				}
+			}
+
+			if ( pMonster->getQuestItem() == NULL && g_pVariableManager->getVariable(CLOVER_EVENT)!=0 && canGiveEventItem(pPC, pMonster))
+			{
+				int value = rand() % 100000;
+				if ( value < g_pVariableManager->getVariable(CLOVER_RATIO) )
+				{
+					Item* pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_MOON_CARD, 3, list<OptionType_t>() );
+					pMonster->setQuestItem( pItem );
+				}
+			}
+
+			if ( pMonster->getQuestItem() == NULL && g_pVariableManager->getVariable(PINE_CAKE_EVENT)!=0 && canGiveEventItem(pPC, pMonster))
+			{
+				int value = rand() % 100000;
+				if ( value < g_pVariableManager->getVariable(PINE_CAKE_RATIO) )
+				{
+					int value = rand() % 10;
+					int add = 0;
+					if ( value < 6 ) add = 0;
+					else if (value < 9 ) add = 1;
+					else add = 2;
+					Item* pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EVENT_ETC, 15+add, list<OptionType_t>() );
+					pMonster->setQuestItem( pItem );
+				}
+			}
+
+			if ( g_pVariableManager->getVariable(NETMARBLE_CARD_EVENT) != 0 && pMonster->getQuestItem() == NULL
+					&& g_pVariableManager->getVariable(NETMARBLE_CARD_RATIO) > (rand()%100000) && canGiveEventItem( pPC, pMonster ) )
+			{
+				Item* pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_MOON_CARD, 2, list<OptionType_t>() );
+				pMonster->setQuestItem( pItem );
+			}
+
+			if ( g_pVariableManager->isHeadCount() )
+			{
+				GamePlayer* pGamePlayer = dynamic_cast<GamePlayer*>(pAttacker->getPlayer());
+				if ( pGamePlayer != NULL )
+				{
+					EventHeadCount* pEvent = dynamic_cast<EventHeadCount*>(pGamePlayer->getEvent( Event::EVENT_CLASS_HEAD_COUNT ));
+					if ( pEvent != NULL ) pEvent->cutHead();
+				}
+			}
+
+			if ( canGiveEventItem( pPC, pMonster ) && rand()%100000 < g_pVariableManager->getVariable(GOLD_MEDAL_RATIO) )
+			{
+				giveGoldMedal(pPC);
+			}
+
+			if ( pPC->getLevel()-20 <= pMonster->getLevel() && pPC->getLevel() >= 30 && !GDRLairManager::Instance().isGDRLairZone(pPC->getZoneID())
+					&& !pMonster->isChief() && !pMonster->isMaster() )
+			{
+				addOlympicStat( pPC, 1 );
+			}
+
+			if ( pMonster->isChief() )
+			{
+				if ( canGiveEventItem( pPC, pMonster ) && !GDRLairManager::Instance().isGDRLairZone(pPC->getZoneID()) )
+					addOlympicStat( pPC, 3 );
+			}
+
+			if ( pMonster->isMaster() )
+			{
+				if ( canGiveEventItem( pPC, pMonster ) )
+					addOlympicStat( pPC, 3 );
+			}
+
+			if ( pMonster->getQuestItem() == NULL && canGiveEventItem( pPC, pMonster ) && rand()%100000 < g_pVariableManager->getVariable(OLYMPIC_ITEM_RATIO) )
+			{
+				Item* pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_MOON_CARD, 4, list<OptionType_t>() );
+				pMonster->setQuestItem( pItem );
+			}
+
+			if ( pMonster->getQuestItem() == NULL && canGiveEventItem( pPC, pMonster ) && rand()%100000 < g_pVariableManager->getVariable(LUCK_CHARM_RATIO) )
+			{
+				Item* pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EVENT_ITEM, 30, list<OptionType_t>() );
+				pMonster->setQuestItem( pItem );
+			}
+
+			if ( pMonster->getQuestItem() == NULL && canGiveEventItem( pPC, pMonster ) && rand()%100000 < g_pVariableManager->getVariable(YELLOW_CANDY_RATIO) )
+			{
+				Item* pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EVENT_ETC, 14, list<OptionType_t>() );
+				pMonster->setQuestItem( pItem );
+			}
+
+			// 2006.06.05 축구 이벤트 아이템 추가
+			if ( pMonster->getQuestItem() == NULL && canGiveEventItem( pPC, pMonster ) && rand()%100000 < g_pVariableManager->getVariable(EVENT_SOCCER_200606_RATIO) )
+			{
+				Item* pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EVENT_STAR, 6, list<OptionType_t>() );
+				pMonster->setQuestItem( pItem );
+
+				// EventItemCount 증가. DB 에 갯수를 남긴다.
+				increaseEventItemCount( pItem );
+			}
+			//----------------------------------------------------------------------
+			// 크리스마스 폭죽 추가
+			//----------------------------------------------------------------------
+			int fireCrackerRatio = g_pVariableManager->getVariable( CHRISTMAS_FIRE_CRACKER_RATIO );
+			if ( fireCrackerRatio > 0 && pMonster->getQuestItem() == NULL && canGiveEventItem( pPC, pMonster ) )
+			{
+				int value = rand() % 10000;
+				if ( value < fireCrackerRatio )
+				{
+					// 세 가지 종류의 폭죽이 나온다.
+					ItemType_t fireCrackerType = value % 14;
+
+					// 아이템을 생성한다.
+					list<OptionType_t> optionType;
+					Item* pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EVENT_ETC, fireCrackerType, optionType );
+
+					// 몬스터 시체에 넣는다.
+					pMonster->setQuestItem( pItem );
+				}
+			}
+
+			if ( pMonster->getQuestItem() == NULL && pMonster->getMonsterType() >= 769 && canGiveEventItem( pPC, pMonster ) && rand()%100000 < g_pVariableManager->getVariable(HOURGLASS_RATIO_S) )
+			{
+				Item* pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EFFECT_ITEM, 6, list<OptionType_t>() );
+				pMonster->setQuestItem( pItem );
+			}
+
+			if ( pMonster->getQuestItem() == NULL && pMonster->getMonsterType() >= 769 && canGiveEventItem( pPC, pMonster ) && rand()%100000 < g_pVariableManager->getVariable(HOURGLASS_RATIO_M) )
+			{
+				Item* pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EFFECT_ITEM, 5, list<OptionType_t>() );
+				pMonster->setQuestItem( pItem );
+			}
+
+			if ( pMonster->getQuestItem() == NULL && pMonster->getMonsterType() >= 769 && canGiveEventItem( pPC, pMonster ) && rand()%100000 < g_pVariableManager->getVariable(HOURGLASS_RATIO_L) )
+			{
+				Item* pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EFFECT_ITEM, 4, list<OptionType_t>() );
+				pMonster->setQuestItem( pItem );
+			}
+
+			if ( pMonster->getZone()->isDynamicZone() && pMonster->getZone()->getDynamicZone()->getTemplateZoneID() == 4002 && pMonster->getQuestItem() == NULL && (rand()%20) == 0 )
+			{
+				Item* pItem = g_pItemFactoryManager->createItem( Item::ITEM_CLASS_EVENT_ITEM, 31, list<OptionType_t>() );
+				pMonster->setQuestItem( pItem );
+			}
+
+			if ( g_pVariableManager->getVariable(PET_FOOD_EVENT) != 0 && pMonster->getQuestItem() == NULL
+					&& g_pVariableManager->getVariable(PET_FOOD_RATIO) > rand()%100000 && canGiveEventItem( pPC, pMonster ) )
+			{
+				bool isHigher = g_pVariableManager->getVariable(HIGHER_PET_FOOD_RATIO) > rand()%100;
+
+				int itemClassSeed = rand()%100;
+				int RacePetFoodRatio = g_pVariableManager->getVariable(RACE_PET_FOOD_RATIO);
+				int RevivalSetRatio = g_pVariableManager->getVariable(REVIVAL_SET_RATIO);
+
+				Item::ItemClass iClass = Item::ITEM_CLASS_PET_FOOD;
+				ItemType_t itemType = 1;
+
+				if ( itemClassSeed < RevivalSetRatio )
+				{
+					iClass = Item::ITEM_CLASS_PET_ENCHANT_ITEM;
+					itemType = 13;
+				}
+//				bool isRace = g_pVariableManager->getVariable(RACE_PET_FOOD_RATIO) > rand()%100;
+				else if ( itemClassSeed - RevivalSetRatio < RacePetFoodRatio )
+				{
+					switch ( pPC->getCreatureClass() )
+					{
+						case Creature::CREATURE_CLASS_SLAYER:
+							itemType = 6;
+							break;
+
+						case Creature::CREATURE_CLASS_VAMPIRE:
+							itemType = 10;
+							break;
+
+						case Creature::CREATURE_CLASS_OUSTERS:
+							itemType = 14;
+							break;
+
+						default:
+							break;
+					}
+				}
+
+				if ( iClass == Item::ITEM_CLASS_PET_FOOD && isHigher ) ++itemType;
+//				cout << "펫음식이벤트:" << iClass << ", " << itemType << endl;
+
+				Item* pItem = g_pItemFactoryManager->createItem( iClass, itemType, list<OptionType_t>() );
+				pMonster->setQuestItem( pItem );
+			}
+
+			// 패밀리 코인 아이템
+			// 로컬 파티 크기가 6이상. 풀파티
+			if ( pMonster->getQuestItem() == NULL && canGiveEventItem( pPC, pMonster )
+				&& g_pVariableManager->getVariable(FAMILY_COIN_EVENT) != 0
+				&& pPC->getPartyID() != 0 && pPC->getLocalPartyManager() != NULL
+				&& pPC->getLocalPartyManager()->getParty( pPC->getPartyID() ) != NULL
+				&& pPC->getLocalPartyManager()->getParty( pPC->getPartyID() )->getSize() >= 6
+				&& g_pVariableManager->getVariable(FAMILY_COIN_RATIO) != 0
+			   )
+			{
+				int value = rand() % g_pVariableManager->getVariable(FAMILY_COIN_RATIO);
+				if ( value == 0 )
+				{
+					Item::ItemClass iClass = Item::ITEM_CLASS_EVENT_ETC;
+					ItemType_t iType = 18;
+
+					Item* pItem = g_pItemFactoryManager->createItem( iClass, iType, list<OptionType_t>() );
+					pMonster->setQuestItem( pItem );
+
+					// EventItemCount 증가. DB 에 갯수를 남긴다.
+					increaseEventItemCount( pItem );
+				}
+			}
+
+			// 풍선 머리띠 아이템
+			if ( pMonster->getQuestItem() == NULL && canGiveEventItem( pPC, pMonster )
+				&& g_pVariableManager->getVariable(BALLOON_HEADBAND_EVENT) != 0
+				&& g_pVariableManager->getVariable(BALLOON_HEADBAND_RATIO) != 0
+			   )
+			{
+				Item* pItem = getBalloonHeadbandItem( getBalloonHeadbandKind( pPC, pMonster ) );
+				pMonster->setQuestItem( pItem );
+			}
+		}
+	}
+
+	// 계급 경험치 계산.
+	// EFFECT_CLASS_KILL_AFTERMATH 가 걸려있다면 계급 경험치를 먹지 않는다.
+	// otherLevel을 0 으로 만들어서 처리한다.
+	if ( pDeadCreature->isFlag(Effect::EFFECT_CLASS_KILL_AFTERMATH) )
+		otherLevel = 0;
+
+	int PartyID = pPC->getPartyID();
+	if (PartyID != 0)
+	{
+		// 파티에 가입되어 있다면 로컬 파티 매니저를 통해 
+		// 주위의 파티원들과 경험치를 공유한다.
+		LocalPartyManager* pLPM = pPC->getLocalPartyManager();
+		Assert(pLPM != NULL);
+		pLPM->shareRankExp(PartyID, pAttacker, otherLevel);
+///////////////////////////////////////////////////////////////////////////////////////////////////////
+//      때린넘이 승직 비승직에 상관없이 승직계산을 한다. 아직 본섭엔 비적용
+//
+//      if ( pPC->isAdvanced() ) 
+		pLPM->shareAdvancementExp(PartyID, pAttacker, computeCreatureExp(pDeadCreature,1));
+	}
+	else
+	{
+		PlayerCreature* pAttackPC = dynamic_cast<PlayerCreature*>(pAttacker);
+		if ( pAttackPC->isAdvanced() )
+		{
+			pAttackPC->increaseAdvancementClassExp(computeCreatureExp(pDeadCreature,1));
+		}
+
+		// 파티에 가입되어있지 않다면 혼자 올라간다.
+		RankExp_t rankExp = computeRankExp( myLevel, otherLevel );
+
+		if ( pDeadCreature->isMonster() )
+		{
+			Monster* pMonster = dynamic_cast<Monster*>(pDeadCreature);
+			PrecedenceTable* pTable = pMonster->getPrecedenceTable();
+
+			if ( pTable != NULL && pTable->canGainRankExp( pPC ) )
+			{
+				pPC->increaseRankExp( rankExp );
+			}
+		}
+		else
+		{
+			pPC->increaseRankExp( rankExp );
+		}
+	}
+}
+
+HP_t setCounterDamage( Creature* pAttacker, Creature* pTarget, Damage_t counterDamage, bool& bBroadcastAttackerHP, bool& bSendAttackerHP)
+{
+	HP_t Result2 = 0;
+	// 안전지대 체크
+	// 2003.1.10 by bezz, Sequoia
+	if ( pAttacker != NULL && checkZoneLevelToHitTarget(pAttacker) )
+	{
+		if (pAttacker->isSlayer())
+		{
+			Slayer* pSlayerAttacker = dynamic_cast<Slayer*>(pAttacker);
+			Result2 = max(0, (int)pSlayerAttacker->getHP()-(int)counterDamage); 
+			pSlayerAttacker->setHP(Result2, ATTR_CURRENT);
+
+			bBroadcastAttackerHP = true;
+			bSendAttackerHP      = true;
+		}
+		else if (pAttacker->isVampire())
+		{
+			Vampire* pVampireAttacker = dynamic_cast<Vampire*>(pAttacker);
+			Result2 = max(0, (int)pVampireAttacker->getHP()-(int)counterDamage); 
+			pVampireAttacker->setHP(Result2, ATTR_CURRENT);
+
+			bBroadcastAttackerHP = true;
+			bSendAttackerHP      = true;
+
+			// Mephisto 이펙트 걸려있으면 HP 30% 이하일때 풀린다.
+			if (pVampireAttacker->isFlag(Effect::EFFECT_CLASS_MEPHISTO))
+			{
+				HP_t maxHP = pVampireAttacker->getHP(ATTR_MAX);
+
+				// 33% ... 케케..
+				if (Result2*3 < maxHP)
+				{
+					Effect* pEffect = pVampireAttacker->findEffect( Effect::EFFECT_CLASS_MEPHISTO );
+					if ( pEffect != NULL )
+					{
+						pEffect->setDeadline(0);
+					}
+					else
+					{
+						pVampireAttacker->removeFlag(Effect::EFFECT_CLASS_MEPHISTO);
+					}
+//					pVampireAttacker->getEffectManager()->deleteEffect( Effect::EFFECT_CLASS_MEPHISTO );
+				}
+			}
+		}
+		else if (pAttacker->isOusters())
+		{
+			Ousters* pOustersAttacker = dynamic_cast<Ousters*>(pAttacker);
+			Result2 = max(0, (int)pOustersAttacker->getHP()-(int)counterDamage); 
+			pOustersAttacker->setHP(Result2, ATTR_CURRENT);
+
+			bBroadcastAttackerHP = true;
+			bSendAttackerHP      = true;
+		}
+		else if (pAttacker->isMonster())
+		{
+			Monster* pMonsterAttacker = dynamic_cast<Monster*>(pAttacker);
+			Result2 = max(0, (int)pMonsterAttacker->getHP()-(int)counterDamage); 
+			pMonsterAttacker->setHP(Result2, ATTR_CURRENT);
+			pMonsterAttacker->setDamaged(true);
+
+			// 몬스터가 역 데미지를 받을 경우에도 샤프실드 쓰고 공격받은 슬레이어에게 우선권이 주어진다.
+			pMonsterAttacker->addPrecedence(pTarget->getName(), pTarget->getPartyID(), counterDamage);
+			pMonsterAttacker->setLastHitCreatureClass(pTarget->getCreatureClass());
+
+			bBroadcastAttackerHP = true;
+			if (pMonsterAttacker->getHP(ATTR_CURRENT)*3 < pMonsterAttacker->getHP(ATTR_MAX))
+			{
+				PrecedenceTable* pTable = pMonsterAttacker->getPrecedenceTable();
+
+				// HP가 3분의 1 이하인 상태라고 무조건 계산을 하면, 
+				// 매턴마다 의미가 없는 계산을 계속 하게 되므로, 
+				// 한번 계산을 하고 나면, 죽기 전까지는 다시 계산하지 않도록
+				// 플래그를 세팅해 준다. 이 플래그를 이용하여 필요없는 계산을 줄인다.
+				if (pTable->getComputeFlag() == false)
+				{
+					// 계산을 해준다.
+					pTable->compute();
+
+					// 호스트의 이름과 파티 ID를 이용하여, 이펙트를 걸어준다.
+					EffectPrecedence* pEffectPrecedence = new EffectPrecedence(pMonsterAttacker);
+					pEffectPrecedence->setDeadline(100);
+					pEffectPrecedence->setHostName(pTable->getHostName());
+					pEffectPrecedence->setHostPartyID(pTable->getHostPartyID());
+					pMonsterAttacker->setFlag(Effect::EFFECT_CLASS_PRECEDENCE);
+					pMonsterAttacker->addEffect(pEffectPrecedence);
+				}
+			}
+		}
+	}
+
+	return Result2;
+}
+
+bool canBlockByWaterBarrier( SkillType_t SkillType )
+{
+	switch ( SkillType )
+	{
+		case SKILL_METEOR_STRIKE:
+		case SKILL_POISON_STORM:
+		case SKILL_GREEN_POISON:
+		case SKILL_GREEN_STALKER:
+		case SKILL_ACID_STORM:
+		case SKILL_ACID_BOLT:
+		case SKILL_ACID_STRIKE:
+		case SKILL_ACID_SWAMP:
+		case SKILL_BLOODY_KNIFE:
+		case SKILL_BLOODY_WAVE:
+		case SKILL_BLOODY_STRIKE:
+		case SKILL_BLOODY_BALL:
+		case SKILL_BLOODY_WALL:
+		case SKILL_BLOODY_SPEAR:
+		case SKILL_WIND_DIVIDER:
+		case SKILL_SWORD_RAY:
+		case SKILL_WIDE_LIGHTNING:
+		case SKILL_EARTHQUAKE:
+		case SKILL_POWER_OF_LAND:
+		case SKILL_MULTI_AMPUTATE:
+		case SKILL_WILD_TYPHOON:
+		case SKILL_ATTACK_ARMS:
+		case SKILL_DOUBLE_SHOT:
+		case SKILL_TRIPLE_SHOT:
+		case SKILL_MULTI_SHOT:
+		case SKILL_HEAD_SHOT:
+		case SKILL_QUICK_FIRE:
+		case SKILL_ULTIMATE_BLOW:
+		case SKILL_PIERCING:
+		case SKILL_THROW_BOMB:
+		case SKILL_BULLET_OF_LIGHT:
+		case SKILL_GUN_SHOT_GUIDANCE:
+		case SKILL_HOLY_ARROW:
+		case SKILL_CAUSE_LIGHT_WOUNDS:
+		case SKILL_CAUSE_SERIOUS_WOUNDS:
+		case SKILL_CAUSE_CRITICAL_WOUNDS:
+		case SKILL_VIGOR_DROP:
+		case SKILL_TURN_UNDEAD:
+		case SKILL_ILLENDUE:
+		case SKILL_THROW_HOLY_WATER:
+		case SKILL_LIGHT_BALL:
+		case SKILL_AURA_BALL:
+		case SKILL_AURA_RING:
+		case SKILL_ENERGY_DROP:
+		case SKILL_REBUKE:
+		case SKILL_SPIRIT_GUARD:
+		case SKILL_KASAS_ARROW:
+		case SKILL_PROMINENCE:
+		case SKILL_RING_OF_FLARE:
+		case SKILL_BLAZE_BOLT:
+		case SKILL_HANDS_OF_NIZIE:
+		case SKILL_STONE_AUGER:
+		case SKILL_EARTHS_TEETH:
+      case SKILL_VENOM_CIRCLE:
+      case SKILL_GENESIS:
+			return true;
+		default:
+			return false;
+	}
+}
+bool canBlockByGrayDarkness( SkillType_t skillType )
+{
+	switch( skillType )
+	{
+		case SKILL_SWORD_WAVE:
+		case SKILL_SWORD_RAY:
+		case SKILL_WIND_DIVIDER:
+		case SKILL_THUNDER_BOLT:
+		case SKILL_THUNDER_STORM:
+		case SKILL_WIDE_LIGHTNING:
+		case SKILL_TORNADO_SEVER:
+		case SKILL_EARTHQUAKE:
+		case SKILL_POWER_OF_LAND:
+		case SKILL_WILD_TYPHOON:
+		case SKILL_MULTI_SHOT:
+		case SKILL_MOLE_SHOT:
+		case SKILL_GUN_SHOT_GUIDANCE:
+		case SKILL_VIGOR_DROP:
+		case SKILL_TURN_UNDEAD:
+		case SKILL_ENERGY_DROP:
+			return true;
+		default:
+			return false;
+	}
+}
+
+bool canGiveSkillExp( Slayer* pSlayer, SkillDomainType_t SkillDomainType, SkillType_t UseSkillType )
+{
+	if ( pSlayer == NULL ) return false;
+	if ( !pSlayer->isRealWearing( Slayer::WEAR_RIGHTHAND ) ) return false;
+
+	Item* pWeapon = pSlayer->getWearItem( Slayer::WEAR_RIGHTHAND );
+	if ( pWeapon == NULL ) return false;
+
+	switch ( SkillDomainType )
+	{
+		case SKILL_DOMAIN_BLADE:
+			if ( pWeapon->getItemClass() != Item::ITEM_CLASS_BLADE ) return false;
+			break;
+		case SKILL_DOMAIN_SWORD:
+			if ( pWeapon->getItemClass() != Item::ITEM_CLASS_SWORD ) return false;
+			break;
+		case SKILL_DOMAIN_GUN:
+			if ( !isArmsWeapon( pWeapon ) ) return false;
+			break;
+		case SKILL_DOMAIN_HEAL:
+			if ( pWeapon->getItemClass() != Item::ITEM_CLASS_CROSS ) return false;
+			break;
+		case SKILL_DOMAIN_ENCHANT:
+			if ( pWeapon->getItemClass() != Item::ITEM_CLASS_MACE ) return false;
+			break;
+		default:
+			return false;
+	}
+
+	if ( UseSkillType < SKILL_DOUBLE_IMPACT ) return true;
+	SkillInfo* pUseSkillInfo = g_pSkillInfoManager->getSkillInfo( UseSkillType );
+	if ( SkillDomainType != pUseSkillInfo->getDomainType() ) return false;
+
+	return true;
+}
+
+void giveSkillExp( Slayer* pSlayer, SkillType_t SkillType, ModifyInfo& AttackerMI )
+{
+	if ( pSlayer == NULL ) return;
+
+	SlayerSkillSlot* pSkillSlot = pSlayer->getSkill( SkillType );
+	SkillInfo* pSkillInfo = g_pSkillInfoManager->getSkillInfo( SkillType );
+	if ( pSkillSlot != NULL && pSkillInfo != NULL )
+	{
+		//cout << pSlayer->getName() << "에게 " << pSkillInfo->getName() << "스킬의 경험치를 줍니다." << endl;
+		increaseSkillExp(pSlayer, pSkillInfo->getDomainType(), pSkillSlot, pSkillInfo, AttackerMI);
+	}
+}
+
+//////////////////////////////////////////////////////////////////////////////
+// 직접적으로 데미지를 세팅한다.
+//////////////////////////////////////////////////////////////////////////////
+HP_t setDamage(Creature* pTargetCreature, Damage_t Damage, 
+               Creature* pAttacker, SkillType_t SkillType, 
+               ModifyInfo* pMI, ModifyInfo* pAttackerMI,
+			   bool canKillTarget, bool canSteal)
+{
+	Assert(pTargetCreature != NULL);
+
+	if (pTargetCreature->isFlag(Effect::EFFECT_CLASS_NO_DAMAGE)
+	|| pTargetCreature->isFlag(Effect::EFFECT_CLASS_TENDRIL)
+	|| pTargetCreature->isDead())
+	{
+		//if (pTargetCreature->isVampire())
+		// return값으로 현재 HP를 넘겨줘야 정상이겠지만
+		// return값을 사용하는 부분이 없어서 일단 무시한다.
+		// by sigi. 2002.9.5
+		return 0;
+	}
+	
+	Zone* pZone = pTargetCreature->getZone();
+	Assert(pZone != NULL);
+
+	// 2007 04 20 Safe Zone Target Not Damaged
+/*	ZoneCoord_t targetX = pTargetCreature->getX();
+	ZoneCoord_t targetY = pTargetCreature->getY();
+
+	ZoneLevel_t DefenderZoneLevel = pZone->getZoneLevel(targetX, targetY);
+
+	// 아담의 성지나 PK존 내의 안전지대에서는 기술을 사용할 수 없다.
+	if ( (DefenderZoneLevel & SAFE_ZONE) && (g_pPKZoneInfoManager->isPKZone( pZone->getZoneID() ) ) )
+		return 0;
+*/
+
+//	bool canKillTarget = (SkillType==SKILL_ACID_SWAMP)?false:true;
+
+
+	// 질드레 레어에서
+	if ( pZone->getZoneID() == 1412 || pZone->getZoneID() == 1413 )
+	{
+		if ( pTargetCreature->isPC() && pAttacker != NULL && pAttacker->isPC() ) return 0;
+	}
+
+	HP_t        Result  = 0;
+	HP_t        Result2 = 0;
+	HP_t        hp      = 0;
+	MP_t        mp      = 0;
+	ZoneCoord_t TX      = 0;
+	ZoneCoord_t TY      = 0;
+	ObjectID_t  TOID    = 0;
+	ZoneCoord_t AX      = 0;
+	ZoneCoord_t AY      = 0;
+	ObjectID_t  AOID    = 0;
+
+	Damage_t	OriginalDamage = Damage;
+
+	bool bBroadcastTargetHP   = false; // 피공격자의 HP를 브로드캐스팅하나?
+	bool bSendTargetHP        = false; // 피공격자의 HP를 보내주나?
+	bool bSendTargetMP        = false; // 피공격자의 MP를 보내주나?
+	bool bBroadcastAttackerHP = false; // 공격자의 HP를 브로드캐스팅하나?
+	bool bSendAttackerHP      = false; // 공격자의 HP를 보내주나?
+	bool bSendAttackerMP      = false; // 공격자의 MP를 보내주나?
+
+	GCStatusCurrentHP gcTargetHP;
+	GCStatusCurrentHP gcAttackerHP;
+
+	SkillProperty* pSkillProperty = g_pSkillPropertyManager->getSkillProperty( SkillType );
+	bool bPhysicDamage = pSkillProperty->isPhysic();
+	bool bMagicDamage = pSkillProperty->isMagic();
+	bool bSingleTarget = pSkillProperty->isSingleTarget();
+	bool bWideTarget = pSkillProperty->isWideTarget();
+
+	SkillInfo* pSkillInfo = NULL;
+	bool bGunDomainSkill = false;
+	bool bAdvancedSkill = false;
+	
+	if ( SkillType >= SKILL_DOUBLE_IMPACT && SkillType != SKILL_THROW_HOLY_WATER )
+	{
+		pSkillInfo = g_pSkillInfoManager->getSkillInfo(SkillType);
+		Assert(pSkillInfo != NULL);
+
+		BYTE domain = pSkillInfo->getDomainType();
+		switch ( domain )
+		{
+			case SKILL_DOMAIN_BLADE:
+			case SKILL_DOMAIN_SWORD:
+				bPhysicDamage = true;
+				bMagicDamage = false;
+				break;
+			case SKILL_DOMAIN_GUN:
+				bPhysicDamage = true;
+				bMagicDamage = false;
+				bGunDomainSkill = true;
+				break;
+			case SKILL_DOMAIN_HEAL:
+			case SKILL_DOMAIN_ENCHANT:
+				bPhysicDamage = false;
+				bMagicDamage = true;
+				break;
+			default:
+				break;
+		}
+
+		bAdvancedSkill = pSkillInfo->getLevel() >= 150;
+	}
+
+	// 아마게돈 이펙트가 걸려있을 경우 수정구슬(?)의 HP를 깎아주고 타겟은 공격받지 않는다.
+	// SKILL_ARMAGEDDON일 경우 아마게돈 이펙트 자체의 데미지이므로 그냥 타겟을 공격하는 쪽으로 넘어간다.
+	/*
+	if( pTargetCreature != NULL && pTargetCreature->isFlag( Effect::EFFECT_CLASS_ARMAGEDDON ) && SkillType != SKILL_ARMAGEDDON )
+	{
+		EffectArmageddon* pEffect = dynamic_cast<EffectArmageddon*>(pTargetCreature->findEffect(Effect::EFFECT_CLASS_ARMAGEDDON));
+		Assert( pEffect != NULL );
+
+		Damage = computePureDamage( pAttacker );
+
+		pEffect->decreaseHP( Damage );
+
+		if ( pTargetCreature->isSlayer() )
+		{
+			Slayer* pSlayer = dynamic_cast<Slayer*>(pTargetCreature);
+			Result = pSlayer->getHP( ATTR_CURRENT );
+		}
+		else if ( pTargetCreature->isVampire() )
+		{
+			Vampire* pVampire = dynamic_cast<Vampire*>(pTargetCreature);
+			Result = pVampire->getHP( ATTR_CURRENT );
+		}
+		else if ( pTargetCreature->isMonster() )
+		{
+			Monster* pMonster = dynamic_cast<Monster*>(pTargetCreature);
+			Result = pMonster->getHP( ATTR_CURRENT );
+		}
+
+		return Result;
+	}
+	*/
+
+#ifdef VERSION_SKILL_1
+	if( bMagicDamage )
+	{
+		if( pAttacker != NULL )
+		{
+			// 20070929 매직 데미지는 슬레이어와 뱀파이어는 같이 쓰고 아우스터즈 같은 경우는 공식이 다르다!
+			if ( pAttacker->isOusters() ) // 아우스터즈의 경우 리스틀릿 데미지를 추가적으로 더해준다.
+			{
+				Ousters* pOusters = dynamic_cast<Ousters*>(pAttacker);
+				Damage = computeOustersMagicDamage( pOusters, pTargetCreature, Damage, SkillType );
+			}
+
+			Damage = computeMagicDamage( pTargetCreature, Damage, SkillType, pTargetCreature->isVampire(), pAttacker );
+		}
+		else
+		{
+			cout << "pAttacker의 정보가 없다 ㄷㄷㄷㄷ" <<  " 스킬 타입 : " << SkillType << endl;
+		}
+	}
+#endif
+	
+	if ( pTargetCreature != NULL && pTargetCreature->isMonster() )
+	{
+		Monster* pMonster = dynamic_cast<Monster*>(pTargetCreature);
+		if ( pMonster != NULL && pMonster->getMonsterType() == GROUND_ELEMENTAL_TYPE )
+			if ( pAttacker != NULL && pAttacker->isOusters() ) return 0;
+	}
+
+	// 스트라이킹이 걸려있으면 마법 데미지 뻥튀기
+	if ( pAttacker != NULL && pSkillProperty->isMagic() && pAttacker->isFlag( Effect::EFFECT_CLASS_STRIKING ) )
+	{
+		EffectStriking* pEffect = dynamic_cast<EffectStriking*>(pAttacker->findEffect( Effect::EFFECT_CLASS_STRIKING ));
+		if ( pEffect != NULL )
+		{
+			Damage += pEffect->getDamageBonus();
+		}
+	}
+	if ( pAttacker != NULL && pSkillProperty->isMagic() && pAttacker->isFlag( Effect::EFFECT_CLASS_STRIKING_2 ) )
+	{
+		EffectStriking2* pEffect = dynamic_cast<EffectStriking2*>(pAttacker->findEffect( Effect::EFFECT_CLASS_STRIKING_2 ));
+		if ( pEffect != NULL )
+		{
+			Damage += pEffect->getDamageBonus();
+		}
+	}
+
+	if ( pTargetCreature != NULL && pTargetCreature->isFlag( Effect::EFFECT_CLASS_INSTALL_TURRET ) )
+	{
+		EffectInstallTurret* pEffect = dynamic_cast<EffectInstallTurret*>( pTargetCreature->findEffect( Effect::EFFECT_CLASS_INSTALL_TURRET ) );
+		if ( pEffect != NULL )
+		{
+			Damage -= getPercentValue( Damage, pEffect->getDefense() );
+		}
+	}
+
+	// Denial Magic 이 걸려있을 경우 마법데미지인지 체크해서 배짼다.
+	if ( pTargetCreature != NULL &&
+		pTargetCreature->isFlag( Effect::EFFECT_CLASS_DENIAL_MAGIC ) &&
+		pSkillProperty->isMagic()
+	)
+	{
+		// 기본스킬은 SkillInfo 가 없다.
+		if ( pSkillInfo != NULL )
+		{
+			// 뱀파이어의 마법데미지만 막아준다.
+			if ( pSkillInfo->getDomainType() == SKILL_DOMAIN_VAMPIRE || pSkillInfo->getDomainType() == SKILL_DOMAIN_OUSTERS )
+			{
+				// 성공적으로 막았을 경우 이펙트를 멋지게 날려준다.
+				GCAddEffect gcAddEffect;
+				gcAddEffect.setObjectID( pTargetCreature->getObjectID() );
+				gcAddEffect.setEffectID( Effect::EFFECT_CLASS_DENIAL_MAGIC_DAMAGED );
+				gcAddEffect.setDuration(0);
+
+				pTargetCreature->getZone()->broadcastPacket( pTargetCreature->getX(), pTargetCreature->getY(), &gcAddEffect );
+
+//				return 0;
+				// 배째지 말고 데미지 60%...... ㅜ.ㅠ
+				Damage = max( 1, (int)(Damage * 0.4) );
+			}
+		}
+	}
+
+	// Water Barrier 가 걸려있을 경우 총슬 공격에 대해서만 데미지를 줄여준다.
+	if ( pTargetCreature != NULL
+		&& pTargetCreature->isFlag( Effect::EFFECT_CLASS_WATER_BARRIER )
+		&& ( bMagicDamage && ( bWideTarget || bSingleTarget ) )
+		//&& !pSkillProperty->isMelee()
+	)
+	{
+		// 기본스킬은 SkillInfo 가 없다.
+		if ( canBlockByWaterBarrier( SkillType ) )
+		{
+			EffectWaterBarrier* pEWB = dynamic_cast<EffectWaterBarrier*>(pTargetCreature->findEffect(Effect::EFFECT_CLASS_WATER_BARRIER));
+			if ( pEWB != NULL )
+			{
+				int bonus = pEWB->getBonus();
+				if ( bonus > 100 ) bonus = 100;
+
+				Damage = (Damage_t)(Damage * ((float)(100-bonus) / 100.0));
+				Damage = max( 1, (int)Damage );
+			}
+		}
+	}
+	
+	if ( pTargetCreature != NULL && pTargetCreature->isFlag( Effect::EFFECT_CLASS_SQUALLY_BARRIER1 ))
+	{
+		EffectSquallyBarrier1* pESB = dynamic_cast<EffectSquallyBarrier1*>(pTargetCreature->findEffect(Effect::EFFECT_CLASS_SQUALLY_BARRIER1));
+		if ( pESB != NULL )
+		{		
+			//Damage = Damage - ((Damage * 30)/100);
+                        Damage = Damage - ((Damage * 10)/100);
+		}
+	}
+	
+	if ( pTargetCreature != NULL && pTargetCreature->isFlag( Effect::EFFECT_CLASS_SQUALLY_BARRIER2 ))
+	{
+		EffectSquallyBarrier2* pESB = dynamic_cast<EffectSquallyBarrier2*>(pTargetCreature->findEffect(Effect::EFFECT_CLASS_SQUALLY_BARRIER2));
+		if ( pESB != NULL )
+		{		
+			//Damage = Damage - ((Damage * 40)/100);
+                        Damage = Damage - ((Damage * 20)/100);
+		}
+	}
+
+	// Water Shield 가 걸릴 수 있는 경우 물리 공격에 대해서는 데미지를 주지 않는다
+	if ( pTargetCreature != NULL &&
+		pSkillProperty->isPhysic()
+	)
+	{
+		if ( pTargetCreature->isOusters() )
+		{
+			Ousters* pOusters = dynamic_cast<Ousters*>(pTargetCreature);
+
+			if ( pOusters->isPassiveAvailable(SKILL_WATER_SHIELD) )
+			{
+				//if ( (rand()%100) < min(20, (int)(pOusters->getPassiveRatio() * 3/2)) )
+				if ( (rand()%100) < min(15, (int)(pOusters->getPassiveRatio() / 1.3)) )	// 확률 수정 by bezz 2005.06.15
+				{
+
+					GCAddEffect gcAddEffect;
+					gcAddEffect.setObjectID( pOusters->getObjectID() );
+					gcAddEffect.setEffectID( Effect::EFFECT_CLASS_WATER_SHIELD );
+					gcAddEffect.setDuration( 0 );
+
+					pZone->broadcastPacket( pOusters->getX(), pOusters->getY(), &gcAddEffect );
+					//cout << "워터실드 발동했습니다." << endl;
+					return 0;
+				}
+			}
+		}
+	}
+
+	if( pTargetCreature != NULL && pTargetCreature->isOusters() )
+	{
+		Ousters* pOusters = dynamic_cast<Ousters*>(pTargetCreature);
+		Tile& tile = pZone->getTile(pOusters->getX(), pOusters->getY());
+		Effect* pEffectSummonClay = NULL;
+		pEffectSummonClay = tile.getEffect(Effect::EFFECT_CLASS_SUMMON_CLAY);
+		if( pEffectSummonClay != NULL )
+		{
+			Damage_t damage = 0;
+			if( pSkillProperty->isMagic() )
+				damage = Damage_t(Damage/17);
+			else if( pSkillProperty->isMelee() )
+				damage = Damage_t(Damage/24);
+
+			Damage -= damage;
+		}
+	}
+
+	if ( pTargetCreature != NULL &&
+		pTargetCreature->isFlag( Effect::EFFECT_CLASS_STONE_SKIN )
+	   )
+	{
+		if ( pSkillInfo != NULL || SkillType == SKILL_ATTACK_ARMS )
+		{
+			if ( SkillType == SKILL_ATTACK_ARMS || g_pSkillInfoManager->getSkillInfo( SkillType )->getDomainType() == SKILL_DOMAIN_GUN )
+			{
+				EffectStoneSkin* pStoneSkin = dynamic_cast<EffectStoneSkin*>(pTargetCreature->findEffect( Effect::EFFECT_CLASS_STONE_SKIN ));
+				if ( pStoneSkin != NULL )
+				{
+					if ( (rand()%100) < pStoneSkin->getBonus() )
+					{
+						Damage = 0;
+						GCAddEffect gcAddEffect;
+						gcAddEffect.setObjectID( pTargetCreature->getObjectID() );
+						gcAddEffect.setEffectID( Effect::EFFECT_CLASS_STONE_SKIN_DAMAGED );
+						gcAddEffect.setDuration(0);
+
+						pTargetCreature->getZone()->broadcastPacket( pTargetCreature->getX(), pTargetCreature->getY(), &gcAddEffect );
+					}
+				}
+			}
+		}
+
+		if ( pTargetCreature->isVampire() )
+		{
+			Vampire* pTargetVampire = dynamic_cast<Vampire*>(pTargetCreature);
+			Assert( pTargetVampire != NULL );
+
+			int reduceRatio = max( 0, min( 20, ( (int)pTargetVampire->getINT() - 200 ) / 12 ) );
+
+			Damage -= getPercentValue( Damage, reduceRatio );
+		}
+	}
+
+
+	if ( pAttacker != NULL 
+		&& pAttacker->isOusters() 
+		&& pSkillInfo != NULL
+	)
+	{
+		Ousters* pOusters = dynamic_cast<Ousters*>(pAttacker);
+		Assert(pOusters != NULL);
+//		SkillInfo* pSkillInfo = g_pSkillInfoManager->getSkillInfo(SkillType);
+//		Assert(pSkillInfo != NULL);
+
+		if ( pSkillProperty->isMagic() )
+		{
+			switch ( pSkillInfo->getElementalDomain() )
+			{
+				case ELEMENTAL_DOMAIN_FIRE:
+					Damage += pOusters->getFireDamage();
+					//cout << "FireDamage적용 : " << pOusters->getFireDamage() <<"," <<Damage << endl;;
+
+					if ( pOusters->isFlag( Effect::EFFECT_CLASS_HANDS_OF_FIRE ) )
+					{
+						EffectHandsOfFire* pEffect = dynamic_cast<EffectHandsOfFire*>(pOusters->findEffect( Effect::EFFECT_CLASS_HANDS_OF_FIRE ));
+						if ( pEffect != NULL )
+						{
+							Damage = (Damage_t)(Damage * ( 1.0 + ( pEffect->getBonus() / 100.0 ) ));
+						}
+					}
+					break;
+				case ELEMENTAL_DOMAIN_WATER:
+					Damage += pOusters->getWaterDamage();
+					break;
+				case ELEMENTAL_DOMAIN_EARTH:
+					Damage += pOusters->getEarthDamage();
+					break;
+				default:
+					break;
+			}
+		}
+	}
+
+	if (pTargetCreature != NULL)
+	{
+		TX   = pTargetCreature->getX();
+		TY   = pTargetCreature->getY();
+		TOID = pTargetCreature->getObjectID();
+
+		gcTargetHP.setObjectID(TOID);
+	}
+
+	////////////////////////////////////////////////////////////////////
+	// Target Creature 에 이펙트를 처리한다.
+	////////////////////////////////////////////////////////////////////
+	if ( pTargetCreature != NULL )
+	{
+		// SLEEP 이펙트가 걸려 있다면 이펙트를 삭제한다.
+		if ( pTargetCreature->isFlag( Effect::EFFECT_CLASS_SLEEP ) && SkillType != SKILL_REBUKE )
+		{
+			EffectSleep* pEffect = dynamic_cast<EffectSleep*>(pTargetCreature->findEffect( Effect::EFFECT_CLASS_SLEEP ));
+			Assert( pEffect != NULL );
+
+			pEffect->setDeadline(0);
+		}
+	}
+
+	if (pAttacker != NULL)
+	{
+		AX   = pAttacker->getX();
+		AY   = pAttacker->getY();
+		AOID = pAttacker->getObjectID();
+
+		gcAttackerHP.setObjectID(AOID);
+
+		// 언젠가 최적화를 하게 된다면.. -_-;
+		// Creature에다가 Penalty관련 member들을 넣는게 나을 것이다.
+		// Hymn걸려있다면 damage penalty% 받는다.
+		if (pAttacker->isFlag(Effect::EFFECT_CLASS_HYMN))
+		{
+			EffectHymn* pHymn = dynamic_cast<EffectHymn*>( pAttacker->getEffectManager()->findEffect( Effect::EFFECT_CLASS_HYMN ));
+
+			Damage = Damage*(100-pHymn->getDamagePenalty())/100;
+		}
+
+		if ( pAttacker->isSlayer() && pAttackerMI != NULL && !pTargetCreature->isSlayer() )
+		{
+			Slayer* pAttackSlayer = dynamic_cast<Slayer*>(pAttacker);
+			Assert( pAttackSlayer != NULL );
+
+			// 셀프스킬들 경험치 주기 --;;
+			if ( canGiveSkillExp( pAttackSlayer, SKILL_DOMAIN_SWORD, SkillType ) )
+			{
+				if ( pAttackSlayer->isFlag( Effect::EFFECT_CLASS_DANCING_SWORD ) && (rand()%2)!=0 ) giveSkillExp( pAttackSlayer, SKILL_DANCING_SWORD, *pAttackerMI );
+				if ( pAttackSlayer->isFlag( Effect::EFFECT_CLASS_REDIANCE ) && (rand()%2)!=0 ) giveSkillExp( pAttackSlayer, SKILL_REDIANCE, *pAttackerMI );
+				if ( pAttackSlayer->isFlag( Effect::EFFECT_CLASS_EXPANSION ) && (rand()%2)!=0 ) giveSkillExp( pAttackSlayer, SKILL_EXPANSION, *pAttackerMI );
+			}
+			else if ( canGiveSkillExp( pAttackSlayer, SKILL_DOMAIN_BLADE, SkillType ) )
+			{
+				if ( pAttackSlayer->isFlag( Effect::EFFECT_CLASS_GHOST_BLADE ) && (rand()%2)!=0 ) giveSkillExp( pAttackSlayer, SKILL_GHOST_BLADE, *pAttackerMI );
+				if ( pAttackSlayer->isFlag( Effect::EFFECT_CLASS_POTENTIAL_EXPLOSION ) && (rand()%2)!=0 ) giveSkillExp( pAttackSlayer, SKILL_POTENTIAL_EXPLOSION, *pAttackerMI );
+				if ( pAttackSlayer->isFlag( Effect::EFFECT_CLASS_CHARGING_POWER ) && (rand()%2)!=0 ) giveSkillExp( pAttackSlayer, SKILL_CHARGING_POWER, *pAttackerMI );
+				if ( pAttackSlayer->isFlag( Effect::EFFECT_CLASS_BERSERKER ) && (rand()%2)!=0 ) giveSkillExp( pAttackSlayer, SKILL_BERSERKER, *pAttackerMI );
+				if ( pAttackSlayer->isFlag( Effect::EFFECT_CLASS_AIR_SHIELD_1 ) && (rand()%2)!=0 ) giveSkillExp( pAttackSlayer, SKILL_AIR_SHIELD, *pAttackerMI );
+			}
+			else if ( canGiveSkillExp( pAttackSlayer, SKILL_DOMAIN_GUN, SkillType ) )
+			{
+				if ( pAttackSlayer->isFlag( Effect::EFFECT_CLASS_CONCEALMENT ) && (rand()%2)!=0 ) giveSkillExp( pAttackSlayer, SKILL_CONCEALMENT, *pAttackerMI );
+				if ( pAttackSlayer->isFlag( Effect::EFFECT_CLASS_REVEALER ) && (rand()%2)!=0 ) giveSkillExp( pAttackSlayer, SKILL_REVEALER, *pAttackerMI );
+				if ( pAttackSlayer->isFlag( Effect::EFFECT_CLASS_OBSERVING_EYE ) && (rand()%2)!=0 ) giveSkillExp( pAttackSlayer, SKILL_OBSERVING_EYE, *pAttackerMI );
+				if ( pAttackSlayer->isFlag( Effect::EFFECT_CLASS_HEART_CATALYST ) && (rand()%2)!=0 ) giveSkillExp( pAttackSlayer, SKILL_HEART_CATALYST, *pAttackerMI );
+			}
+			else if ( canGiveSkillExp( pAttackSlayer, SKILL_DOMAIN_ENCHANT, SkillType ) )
+			{
+				if ( pAttackSlayer->isFlag( Effect::EFFECT_CLASS_AURA_SHIELD ) && (rand()%2)!=0 ) giveSkillExp( pAttackSlayer, SKILL_AURA_SHIELD, *pAttackerMI );
+			}
+
+/*			if (pAttacker->isFlag(Effect::EFFECT_CLASS_REDIANCE) && pAttacker->isSlayer() && pAttackerMI != NULL && !pTargetCreature->isSlayer())
+			{
+				EffectRediance* pEffect = dynamic_cast<EffectRediance*>( pAttacker->findEffect(Effect::EFFECT_CLASS_REDIANCE) );
+				if ( pEffect != NULL && pEffect->canGiveExp())
+				{
+					Slayer* pSlayer = dynamic_cast<Slayer*>(pAttacker);
+					Assert( pSlayer != NULL );
+
+					SkillSlot* pSkillSlot = pSlayer->getSkill( SKILL_REDIANCE );
+					SkillInfo* pSkillInfo = g_pSkillInfoManager->getSkillInfo( SKILL_REDIANCE );
+					if ( pSkillSlot != NULL && pSkillInfo != NULL )
+					{
+						increaseSkillExp(pSlayer, SKILL_DOMAIN_SWORD,  pSkillSlot, pSkillInfo, *pAttackerMI);
+					}
+				}
+			}
+			if (pAttacker->isFlag(Effect::EFFECT_CLASS_EXPANSION) && pAttacker->isSlayer() && pAttackerMI != NULL && !pTargetCreature->isSlayer())
+			{
+				Effect* pEffect = pAttacker->findEffect(Effect::EFFECT_CLASS_EXPANSION);
+				if ( pEffect != NULL && (rand()%2)==1 )
+				{
+					Slayer* pSlayer = dynamic_cast<Slayer*>(pAttacker);
+					Assert( pSlayer != NULL );
+
+					SkillSlot* pSkillSlot = pSlayer->getSkill( SKILL_EXPANSION );
+					SkillInfo* pSkillInfo = g_pSkillInfoManager->getSkillInfo( SKILL_EXPANSION );
+					if ( pSkillSlot != NULL && pSkillInfo != NULL )
+					{
+						increaseSkillExp(pSlayer, SKILL_DOMAIN_SWORD,  pSkillSlot, pSkillInfo, *pAttackerMI);
+					}
+				}
+			}
+			if (pAttacker->isFlag(Effect::EFFECT_CLASS_GHOST_BLADE) && pAttacker->isSlayer() && pAttackerMI != NULL && !pTargetCreature->isSlayer())
+			{
+				Effect* pEffect = pAttacker->findEffect(Effect::EFFECT_CLASS_GHOST_BLADE);
+				if ( pEffect != NULL && (rand()%2)==1 )
+				{
+					Slayer* pSlayer = dynamic_cast<Slayer*>(pAttacker);
+					Assert( pSlayer != NULL );
+
+					SkillSlot* pSkillSlot = pSlayer->getSkill( SKILL_GHOST_BLADE );
+					SkillInfo* pSkillInfo = g_pSkillInfoManager->getSkillInfo( SKILL_GHOST_BLADE );
+					if ( pSkillSlot != NULL && pSkillInfo != NULL )
+					{
+						increaseSkillExp(pSlayer, SKILL_DOMAIN_BLADE,  pSkillSlot, pSkillInfo, *pAttackerMI);
+					}
+				}
+			}*/
+		}
+
+		// Blood Bible 보너스를 적용한다.
+		if ( pAttacker->isPC() )
+		{
+			PlayerCreature* pPC = dynamic_cast<PlayerCreature*>(pAttacker);
+			Damage_t MagicBonusDamage = pPC->getMagicBonusDamage();
+			Damage_t PhysicBonusDamage = pPC->getPhysicBonusDamage();
+
+//			if ( MagicBonusDamage != 0 && pSkillProperty!= NULL && pSkillProperty->isMagic() )
+			if ( MagicBonusDamage != 0 && bMagicDamage )
+			{
+//				cout << "데미지 보너스 적용 : " << Damage << " + " << MagicBonusDamage << endl;
+				Damage += MagicBonusDamage;
+			}
+//			if ( PhysicBonusDamage != 0 && pSkillProperty!= NULL && pSkillProperty->isPhysic() )
+			if ( PhysicBonusDamage != 0 && bPhysicDamage )
+			{
+//				cout << "데미지 보너스 적용 : " << Damage << " + " << PhysicBonusDamage << endl;
+				Damage += PhysicBonusDamage;
+			}
+		}
+	}
+
+	////////////////////////////////////////////////////////////
+	// 먼저 hp, mp steal을 처리한다.
+	////////////////////////////////////////////////////////////
+	if (pAttacker != NULL && canSteal)//(SkillType != SKILL_PROMINENCE && SkillType != SKILL_HELLFIRE)
+	{
+		Steal_t HPStealAmount = pAttacker->getHPStealAmount();
+		Steal_t MPStealAmount = pAttacker->getMPStealAmount();
+
+		// HP 스틸을 체크한다.
+		if (HPStealAmount != 0 && (rand()%100) < pAttacker->getHPStealRatio())
+		{
+			if (pAttacker->isSlayer())
+			{
+				if ( pAttacker->isAlive() )
+				{
+					Slayer* pSlayer = dynamic_cast<Slayer*>(pAttacker);
+
+					// 현재의 HP에다 스틸한 양을 더하고, 
+					// 맥스를 넘지는 않는지 체크를 한다.
+					hp = pSlayer->getHP(ATTR_CURRENT) + (int)HPStealAmount;
+					hp = min(hp, pSlayer->getHP(ATTR_MAX));
+
+					// HP를 세팅하고, 플래그를 켠다.
+					pSlayer->setHP(hp, ATTR_CURRENT);
+					bBroadcastAttackerHP = true;
+					bSendAttackerHP      = true;
+				}
+			}
+			else if (pAttacker->isVampire())
+			{
+				Vampire* pVampire = dynamic_cast<Vampire*>(pAttacker);
+
+				// 현재의 HP에다 스틸한 양을 더하고, 
+				// 맥스를 넘지는 않는지 체크를 한다.
+				hp = pVampire->getHP(ATTR_CURRENT) + (int)HPStealAmount;
+				hp = min(hp, pVampire->getHP(ATTR_MAX));
+
+				// HP를 세팅하고, 플래그를 켠다.
+				pVampire->setHP(hp, ATTR_CURRENT);
+				bBroadcastAttackerHP = true;
+				bSendAttackerHP      = true;
+			}
+			else if (pAttacker->isOusters())
+			{
+				// 죽은넘 HP올려주지말자
+				if ( pAttacker->isAlive() )
+				{
+					Ousters* pOusters = dynamic_cast<Ousters*>(pAttacker);
+
+					// 현재의 HP에다 스틸한 양을 더하고, 
+					// 맥스를 넘지는 않는지 체크를 한다.
+					//cout << "HP Steal!" << (int)HPStealAmount << endl;
+					hp = pOusters->getHP(ATTR_CURRENT) + (int)HPStealAmount;
+					hp = min(hp, pOusters->getHP(ATTR_MAX));
+
+					// HP를 세팅하고, 플래그를 켠다.
+					pOusters->setHP(hp, ATTR_CURRENT);
+					bBroadcastAttackerHP = true;
+					bSendAttackerHP      = true;
+				}
+			}
+			else Assert(false);
+		}
+
+		// MP 스틸을 체크한다.
+		if (MPStealAmount != 0 && (rand()%100) < pAttacker->getMPStealRatio())
+		{
+			// 슬레이어와 아우스터스일 경우 MP 스틸을 처리한다.
+			if (pAttacker->isSlayer())
+			{
+				Slayer* pSlayer = dynamic_cast<Slayer*>(pAttacker);
+
+				// 현재의 MP에다 스틸한 양을 더하고, 
+				// 맥스를 넘지는 않는지 체크를 한다.
+				mp = pSlayer->getMP(ATTR_CURRENT) + (int)MPStealAmount;
+				mp = min(mp, pSlayer->getMP(ATTR_MAX));
+
+				pSlayer->setMP(mp, ATTR_CURRENT);
+
+				bSendAttackerMP = true;
+			}
+			else if (pAttacker->isOusters())
+			{
+				Ousters* pOusters = dynamic_cast<Ousters*>(pAttacker);
+
+				if ( pOusters->getMP(ATTR_CURRENT) < pOusters->getMP(ATTR_MAX) )
+				{
+					// 현재의 MP에다 스틸한 양을 더하고, 
+					// 맥스를 넘지는 않는지 체크를 한다.
+					mp = pOusters->getMP(ATTR_CURRENT) + (int)MPStealAmount;
+					mp = min(mp, pOusters->getMP(ATTR_MAX));
+
+					pOusters->setMP(mp, ATTR_CURRENT);
+
+					bSendAttackerMP = true;
+				}
+			}
+		}
+	}
+
+	if ( pTargetCreature != NULL && pTargetCreature->isFlag( Effect::EFFECT_CLASS_EXPLOSION_WATER ) )
+	{
+		EffectExplosionWater* pEffect = dynamic_cast<EffectExplosionWater*>(pTargetCreature->findEffect( Effect::EFFECT_CLASS_EXPLOSION_WATER ));
+
+		// 공격자가 PC 일때만 데미지 감소를 적용 받는다.
+		if ( pEffect != NULL && pAttacker != NULL && pAttacker->isPC() )
+		{
+			int ratio = 100;
+			ratio -= pEffect->getDamageReduce();
+			if ( ratio < 0 ) ratio = 0;
+
+			Damage = max(1,getPercentValue( Damage, ratio ));
+		}
+	}
+
+	if ( pTargetCreature != NULL && pTargetCreature->isFlag( Effect::EFFECT_CLASS_CHAINOFDEMON ) )
+	{
+		EffectCHAINOFDEMON* pEffect = dynamic_cast<EffectCHAINOFDEMON*>(pTargetCreature->findEffect( Effect::EFFECT_CLASS_CHAINOFDEMON ));
+
+		// 공격자가 PC 일때만 데미지 감소를 적용 받는다.
+		if ( pEffect != NULL && pAttacker != NULL && pAttacker->isPC() )
+		{
+			int ratio = 100;
+			ratio -= pEffect->getDamageReduce();
+			if ( ratio < 0 ) ratio = 0;
+
+			Damage = max(1,getPercentValue( Damage, ratio ));
+		}
+	}
+
+	if ( pAttacker != NULL && pAttacker->isFlag( Effect::EFFECT_CLASS_REPUTO_FACTUM ) )
+	{
+		Damage_t counterDamage = getPercentValue( Damage, 30 );
+		
+		GCAddEffect gcAddEffect;
+		gcAddEffect.setObjectID( pAttacker->getObjectID() );
+		gcAddEffect.setEffectID( Effect::EFFECT_CLASS_REPUTO_FACTUM );
+		gcAddEffect.setDuration( 0 );
+		pAttacker->getZone()->broadcastPacket( pAttacker->getX(), pAttacker->getY(), &gcAddEffect );
+		setCounterDamage( pAttacker, pTargetCreature, counterDamage, bBroadcastAttackerHP, bSendAttackerHP );
+	}
+
+	if ( pTargetCreature != NULL && !pTargetCreature->isSlayer() )
+	{
+		Effect* pEffect = pTargetCreature->getZone()->getTile(pTargetCreature->getX(), pTargetCreature->getY()).getEffect(Effect::EFFECT_CLASS_SWORD_OF_THOR);
+                Effect* pEffect2 = pTargetCreature->getZone()->getTile(pTargetCreature->getX(), pTargetCreature->getY()).getEffect(Effect::EFFECT_CLASS_CRUSHINGSTORM);
+		if ( pEffect != NULL && pEffect2== NULL)
+		{
+			EffectSwordOfThor* pThor = dynamic_cast<EffectSwordOfThor*>(pEffect);
+			if ( pThor != NULL )
+			{
+//				cout << "before thor : " << Damage << endl;
+//				Damage = getPercentValue( Damage, 140 + (pThor->getLevel()/10) );
+				Damage = getPercentValue( Damage, 120 + (pThor->getLevel()/10) );
+//				cout << "after thor : " << Damage << endl;
+			}
+		}
+
+
+		else if ( pEffect == NULL && pEffect2 != NULL)
+		{
+			EffectCRUSHINGSTORM* pCRUSHINGSTORM = dynamic_cast<EffectCRUSHINGSTORM*>(pEffect2);
+			if ( pCRUSHINGSTORM != NULL )
+			{
+
+				Damage = getPercentValue( Damage, 140 + (100/10) );
+
+			}
+		}
+               else if ( pEffect != NULL && pEffect2 != NULL)
+		{
+			EffectCRUSHINGSTORM* pCRUSHINGSTORM = dynamic_cast<EffectCRUSHINGSTORM*>(pEffect2);
+			if ( pCRUSHINGSTORM != NULL )
+			{
+				Damage = getPercentValue( Damage, 140 + (100/10) );
+			}
+		}
+	}
+	if ( pAttacker != NULL && pAttacker->isOusters() )
+	{
+		Effect* pEffect = pTargetCreature->getZone()->getTile(pTargetCreature->getX(), pTargetCreature->getY()).getEffect(Effect::EFFECT_CLASS_RADCHIA);
+		if ( pEffect != NULL )
+		{
+			EffectRADCHIA* pEffect = dynamic_cast<EffectRADCHIA*>(pEffect);
+			if ( pEffect != NULL )
+			{
+				//Damage_t MagicDamage = pOusters->getMagicDamage();
+                                Damage += 70;
+
+			}
+		}
+	}
+	// Paralyze 가 걸려있다면 데미지 감소
+	if ( pTargetCreature->isPC() && pTargetCreature->isFlag( Effect::EFFECT_CLASS_PARALYZE ) )
+	{
+		EffectParalyze* pEffect = dynamic_cast<EffectParalyze*>(pTargetCreature->findEffect( Effect::EFFECT_CLASS_PARALYZE ));
+		Assert( pEffect != NULL );
+
+		int ratio = 100;
+		ratio -= pEffect->getDamageReduceRatio();
+		if ( ratio < 0 ) ratio = 0;
+
+		Damage = max(1,getPercentValue( Damage, ratio ));
+	}
+	////////////////////////////////////////////////////////////
+	// 폭주 데미지 추가 계산 부분
+	////////////////////////////////////////////////////////////
+	if ( pAttacker != NULL && pAttacker->isPC() &&
+		( pAttacker->isFlag( Effect::EFFECT_CLASS_HOLY_SWORD )
+		|| pAttacker->isFlag( Effect::EFFECT_CLASS_HOLY_BLADE )
+		|| pAttacker->isFlag( Effect::EFFECT_CLASS_HOLY_MACE )
+		|| pAttacker->isFlag( Effect::EFFECT_CLASS_DARK_FORCE )
+		|| pAttacker->isFlag( Effect::EFFECT_CLASS_NATURAL_FORCE )
+		|| pAttacker->isFlag( Effect::EFFECT_CLASS_FIRE_FORCE )
+		|| pAttacker->isFlag( Effect::EFFECT_CLASS_EARTH_FORCE ) ) )
+	{
+		// 1/3 확률로 폭주. 두배 데미지
+		if ( rand() % 3 == 0 )
+		{
+			Damage <<= 1;
+
+			GCAddEffect gcAddEffect;
+			gcAddEffect.setObjectID( pTargetCreature->getObjectID() );
+			
+			if ( pAttacker->isSlayer() )
+				gcAddEffect.setEffectID( Effect::EFFECT_CLASS_SLAYER_BLOOD_BURST_HIT );
+			else if ( pAttacker->isVampire() )
+				gcAddEffect.setEffectID( Effect::EFFECT_CLASS_VAMPIRE_BLOOD_BURST_HIT );
+			else // Ousters
+				gcAddEffect.setEffectID( Effect::EFFECT_CLASS_OUSTERS_BLOOD_BURST_HIT );
+
+			gcAddEffect.setDuration(0);
+
+			pZone->broadcastPacket( pTargetCreature->getX(), pTargetCreature->getY(), &gcAddEffect );
+		}
+	}
+	// 2006.08.16 BloodyBurst 추가
+	else if( pAttacker != NULL && pAttacker->isMonster() &&
+			(pAttacker->isFlag(Effect::EFFECT_CLASS_BLOODY_BURST) ) )
+	{
+		if ( rand() % 10 < 4 )
+		{
+			Damage *= 1.5;
+			GCAddEffect gcAddEffect;
+			gcAddEffect.setObjectID( pTargetCreature->getObjectID() );
+			gcAddEffect.setEffectID( Effect::EFFECT_CLASS_BLOODY_BURST_HIT );
+
+			gcAddEffect.setDuration(0);
+			pZone->broadcastPacket( pTargetCreature->getX(), pTargetCreature->getY(), &gcAddEffect );
+		}
+	}
+
+	////////////////////////////////////////////////////////////
+	// 맞는 놈이 슬레이어일 경우
+	////////////////////////////////////////////////////////////
+	if (pTargetCreature->isSlayer())
+	{
+		// 아우스터즈가 뱀파이어를 죽인 경우
+		Slayer* pSlayer = dynamic_cast<Slayer *>(pTargetCreature);
+		bool bSetDamage = false;
+
+		if ( pSlayer->isFlag(Effect::EFFECT_CLASS_REQUITAL) && pAttacker != NULL && pSkillProperty != NULL && pSkillProperty->isMelee() && SkillType != SKILL_BAT_BREAKER)
+		{
+			EffectRequital* pEffectRequital = (EffectRequital*)(pSlayer->findEffect(Effect::EFFECT_CLASS_REQUITAL));
+			int refl = pEffectRequital->getReflection();
+			Damage_t counterDamage = max(1, getPercentValue(Damage, refl));
+
+			Result2 = setCounterDamage( pAttacker, pSlayer, counterDamage, bBroadcastAttackerHP, bSendAttackerHP );
+		}
+
+		// AuraShield 효과로 HP대신 MP가 소모되는 경우가 있다.
+		// 마스터 레어에서 뜨는 그라운드 어택(땅에서 튀어나오는 불기둥) 맞으면 오라실드 무시하고 HP 닳게 한다. 2003. 1.16. Sequoia
+		if (pSlayer->isFlag(Effect::EFFECT_CLASS_AURA_SHIELD) && SkillType != SKILL_GROUND_ATTACK )
+		{
+			EffectAuraShield* pEffectAuraShield = dynamic_cast<EffectAuraShield*>(pSlayer->findEffect(Effect::EFFECT_CLASS_AURA_SHIELD));
+			Assert(pEffectAuraShield != NULL);
+
+			// 공격자에게 데미지를 돌려줘야 한다.
+			if (pAttacker != NULL)
+			{
+				Damage_t counterDamage = 0;
+
+				// 카운터 데미지는 원래 데미지의 10분의 1이다.
+				counterDamage = max(1, getPercentValue(Damage, 10));
+
+				if (pAttacker->isVampire())
+				{
+					Vampire* pVampireAttacker = dynamic_cast<Vampire*>(pAttacker);
+					Result2 = max(0, (int)pVampireAttacker->getHP()-(int)counterDamage); 
+					pVampireAttacker->setHP(Result2, ATTR_CURRENT);
+
+					bBroadcastAttackerHP = true;
+					bSendAttackerHP      = true;
+				}
+				else if (pAttacker->isOusters())
+				{
+					Ousters* pOustersAttacker = dynamic_cast<Ousters*>(pAttacker);
+					Result2 = max(0, (int)pOustersAttacker->getHP()-(int)counterDamage); 
+					pOustersAttacker->setHP(Result2, ATTR_CURRENT);
+
+					bBroadcastAttackerHP = true;
+					bSendAttackerHP      = true;
+				}
+				else if (pAttacker->isMonster())
+				{
+					Monster* pMonsterAttacker = dynamic_cast<Monster*>(pAttacker);
+					Result2 = max(0, (int)pMonsterAttacker->getHP()-(int)counterDamage); 
+					pMonsterAttacker->setHP(Result2, ATTR_CURRENT);
+					pMonsterAttacker->setDamaged(true);
+
+					bBroadcastAttackerHP = true;
+				}
+			}
+
+#ifdef __CHINA_SERVER__
+			Result = max(0, (int)pSlayer->getMP(ATTR_CURRENT) - (int)(Damage*2.5));
+#else
+			if ( bMagicDamage )
+				Result = max(0, (int)pSlayer->getMP(ATTR_CURRENT) - (int)(Damage*2.5));
+			else
+				Result = max(0, (int)pSlayer->getMP(ATTR_CURRENT) - (int)(Damage*2));
+#endif
+
+			// 받는 데미지 감소
+			Damage -= getPercentValue( Damage, 50 + (int)(pEffectAuraShield->getLevel()/5) );
+
+//			Damage_t manaDamage = getPercentValue( Damage, 50 + (int)(pEffectAuraShield->getLevel()/5) );
+//			Result = max(0, (int)pSlayer->getMP(ATTR_CURRENT) - manaDamage);
+//
+			pSlayer->setMP(Result, ATTR_CURRENT);
+			bSendTargetMP = true;
+
+			// Result가 0인 경우, 마나가 다 닳았단 말이다.
+			// 그러므로 effect를 삭제해 준다.
+			if (Result == 0)
+			{
+				pEffectAuraShield->setDeadline(0);
+/*				pSlayer->deleteEffect(Effect::EFFECT_CLASS_AURA_SHIELD);
+				pSlayer->removeFlag(Effect::EFFECT_CLASS_AURA_SHIELD);
+
+				GCRemoveEffect removeEffect;
+				removeEffect.setObjectID(TOID);
+				removeEffect.addEffectList(Effect::EFFECT_CLASS_AURA_SHIELD);
+				pZone->broadcastPacket(TX, TY, &removeEffect);*/
+
+				// 기술을 다시 쓸 수 있도록 기술 딜레이를 날려준다.
+				SlayerSkillSlot* pSkillSlot = pSlayer->hasSkill(SKILL_AURA_SHIELD);
+				if ( pSkillSlot != NULL )
+				{
+					pSkillSlot->setRunTime( 0, false );
+				}
+			}	
+//			bSetDamage = true;
+//			if ( Damage > manaDamage )
+//				Damage -= manaDamage;
+//			else
+//				Damage = 0;
+
+		}
+
+		// by Sequoia 2002.12.26
+		// Melee 어택의 경우 데미지가 줄어들고 때린 넘에게 데미지를 준다.
+		// switch 로 된 걸 isMeleeSkill 을 사용하는 코드로 바꾼다. 2003. 1. 1.
+		if( pSlayer->isFlag(Effect::EFFECT_CLASS_SHARP_SHIELD_1) && pSkillProperty != NULL && pSkillProperty->isMelee()  && pAttacker != NULL )
+		{
+			// Sharp Shield 가 있으면 밀리 어택의 데미지는 반이다.
+			Damage = max ( 0, (int)Damage - ( (int)OriginalDamage >> 1 ) );
+
+			EffectSharpShield* pEffect = dynamic_cast<EffectSharpShield*>( pSlayer->findEffect(Effect::EFFECT_CLASS_SHARP_SHIELD_1) );
+			Assert(pEffect!=NULL);
+
+			Damage_t counterDamage = pEffect->getDamage();
+
+			Result2 = setCounterDamage( pAttacker, pSlayer, counterDamage, bBroadcastAttackerHP, bSendAttackerHP );
+
+			if ( pAttacker != NULL && !pAttacker->isSlayer() )
+			if ( pMI != NULL && (rand()%2)!=0 ) giveSkillExp( pSlayer, SKILL_SHARP_SHIELD, *pMI );
+//			SkillSlot* pSkillSlot = pSlayer->getSkill( SKILL_SHARP_SHIELD );
+//			SkillInfo* pSkillInfo = g_pSkillInfoManager->getSkillInfo( SKILL_SHARP_SHIELD );
+//
+//			if ( rand()%2 ) increaseSkillExp(pSlayer, SKILL_DOMAIN_SWORD, pSkillSlot, pSkillInfo, *pAttackerMI);
+
+/*			// 안전지대 체크
+			// 2003.1.10 by bezz, Sequoia
+			if ( checkZoneLevelToHitTarget(pAttacker) )
+			{
+				if (pAttacker->isSlayer())
+				{
+					Slayer* pSlayerAttacker = dynamic_cast<Slayer*>(pAttacker);
+					Result2 = max(0, (int)pSlayerAttacker->getHP()-(int)counterDamage); 
+					pSlayerAttacker->setHP(Result2, ATTR_CURRENT);
+
+					bBroadcastAttackerHP = true;
+					bSendAttackerHP      = true;
+				}
+				else if (pAttacker->isVampire())
+				{
+					Vampire* pVampireAttacker = dynamic_cast<Vampire*>(pAttacker);
+					Result2 = max(0, (int)pVampireAttacker->getHP()-(int)counterDamage); 
+					pVampireAttacker->setHP(Result2, ATTR_CURRENT);
+
+					bBroadcastAttackerHP = true;
+					bSendAttackerHP      = true;
+
+					// Mephisto 이펙트 걸려있으면 HP 30% 이하일때 풀린다.
+					if (pVampireAttacker->isFlag(Effect::EFFECT_CLASS_MEPHISTO))
+					{
+						HP_t maxHP = pVampireAttacker->getHP(ATTR_MAX);
+
+						// 33% ... 케케..
+						if (Result2*3 < maxHP)
+						{
+							pVampireAttacker->getEffectManager()->deleteEffect( Effect::EFFECT_CLASS_MEPHISTO );
+						}
+					}
+				}
+				else if (pAttacker->isMonster())
+				{
+					Monster* pMonsterAttacker = dynamic_cast<Monster*>(pAttacker);
+					Result2 = max(0, (int)pMonsterAttacker->getHP()-(int)counterDamage); 
+					pMonsterAttacker->setHP(Result2, ATTR_CURRENT);
+					pMonsterAttacker->setDamaged(true);
+
+					// 몬스터가 역 데미지를 받을 경우에도 샤프실드 쓰고 공격받은 슬레이어에게 우선권이 주어진다.
+					pMonsterAttacker->addPrecedence(pSlayer->getName(), pSlayer->getPartyID(), counterDamage);
+					pMonsterAttacker->setLastHitCreatureClass(pSlayer->getCreatureClass());
+
+					bBroadcastAttackerHP = true;
+					if (pMonsterAttacker->getHP(ATTR_CURRENT)*3 < pMonsterAttacker->getHP(ATTR_MAX))
+					{
+						PrecedenceTable* pTable = pMonsterAttacker->getPrecedenceTable();
+
+						// HP가 3분의 1 이하인 상태라고 무조건 계산을 하면, 
+						// 매턴마다 의미가 없는 계산을 계속 하게 되므로, 
+						// 한번 계산을 하고 나면, 죽기 전까지는 다시 계산하지 않도록
+						// 플래그를 세팅해 준다. 이 플래그를 이용하여 필요없는 계산을 줄인다.
+						if (pTable->getComputeFlag() == false)
+						{
+							// 계산을 해준다.
+							pTable->compute();
+
+							// 호스트의 이름과 파티 ID를 이용하여, 이펙트를 걸어준다.
+							EffectPrecedence* pEffectPrecedence = new EffectPrecedence(pMonsterAttacker);
+							pEffectPrecedence->setDeadline(100);
+							pEffectPrecedence->setHostName(pTable->getHostName());
+							pEffectPrecedence->setHostPartyID(pTable->getHostPartyID());
+							pMonsterAttacker->setFlag(Effect::EFFECT_CLASS_PRECEDENCE);
+							pMonsterAttacker->addEffect(pEffectPrecedence);
+						}
+					}
+				}
+			}*/
+		}
+
+		if( pSlayer->isFlag(Effect::EFFECT_CLASS_AIR_SHIELD_1 ) && pSkillProperty != NULL && pSkillProperty->isMelee() )
+		{
+			bool isUnderworld = false;
+
+#ifdef __UNDERWORLD__
+			if ( pAttacker != NULL && pAttacker->isMonster() )
+			{
+				Monster* pMonster = dynamic_cast<Monster*>(pAttacker);
+				if ( pMonster != NULL && (pMonster->isUnderworld() || pMonster->getMonsterType() == 599) ) isUnderworld = true;
+			}
+#endif
+
+			if ( !isUnderworld )
+			{
+				EffectAirShield* pEffect = dynamic_cast<EffectAirShield*>(pSlayer->findEffect(Effect::EFFECT_CLASS_AIR_SHIELD_1));
+				Assert( pEffect!=NULL );
+
+				Damage = max ( 1, (int)Damage - getPercentValue( OriginalDamage, pEffect->getDamage() ) );
+			}
+		}
+
+		Tile& rTile = pZone->getTile( TX, TY );
+
+		if ( rTile.getEffect( Effect::EFFECT_CLASS_MAGIC_ELUSION ) != NULL
+			// Magic Elusion 이 걸려있을 때, 뱀파이어가 사용한 마법 레인지 공격에 대해 데미지를 50% 줄여준다.
+		&&	( !pSkillProperty->isMelee() && pSkillProperty->isMagic() )
+		&&	pAttacker != NULL && pAttacker->isVampire()
+		)
+		{
+			Damage /= 2;
+		}
+
+		if( !bSetDamage )
+		{
+			if ( pSlayer->isFlag( Effect::EFFECT_CLASS_HAS_BLOOD_BIBLE ) ) Damage = (Damage_t)( Damage * 1.5 );
+
+//			cout << "before " << Damage << endl;
+//			if ( pSkillProperty->isMagic() )
+			if ( bMagicDamage )
+			{
+				Damage -= min(Damage-1, (int)pSlayer->getMagicDamageReduce() );
+
+				// 20070724
+				if ( pSlayer->isFlag(Effect::EFFECT_CLASS_IMPREGNABLE_INCENSE) )
+				{
+					Damage = getPercentValue( Damage, 80 );
+				}
+				else if ( pSlayer->isFlag(Effect::EFFECT_CLASS_ODIN_FORCE_SCROLL) )
+				{
+					Damage = getPercentValue( Damage, 90 );
+				}
+
+				if ( pSlayer->isFlag(Effect::EFFECT_CLASS_MAGIC_SHIELD1) )
+				{
+					Damage = getPercentValue( Damage, 90 );
+				}
+				else if ( pSlayer->isFlag(Effect::EFFECT_CLASS_MAGIC_SHIELD2) )
+				{
+					Damage = getPercentValue( Damage, 80 );
+				}
+			}
+//			else if ( pSkillProperty->isPhysic() )
+			else if ( bPhysicDamage )
+			{
+				Damage -= min(Damage-1, (int)pSlayer->getPhysicDamageReduce() );
+
+				// 20070724
+				if ( pSlayer->isFlag(Effect::EFFECT_CLASS_IMPREGNABLE_INCENSE) )
+				{
+					Damage = getPercentValue( Damage, 80 );
+				}
+				else if ( pSlayer->isFlag(Effect::EFFECT_CLASS_TITUOS_FORCE_SCROLL) )
+				{
+					Damage = getPercentValue( Damage, 90 );
+				}
+			}
+//			cout << "after " << Damage << endl;
+
+			// AuraShield가 없으니, 그냥 몸으로 맞아야 한다.
+			if ( canKillTarget )
+				Result = max(0, (int)pSlayer->getHP(ATTR_CURRENT) - (int)Damage);
+			else
+				Result = max(1, (int)pSlayer->getHP(ATTR_CURRENT) - (int)Damage);
+
+			pSlayer->setHP(Result, ATTR_CURRENT);
+
+			bBroadcastTargetHP = true;
+			bSendTargetHP      = true;
+		}
+	} 
+	////////////////////////////////////////////////////////////
+	// 맞는 놈이 뱀파이어일 경우
+	////////////////////////////////////////////////////////////
+	else if (pTargetCreature->isVampire())
+	{
+		Vampire* pVampire     = dynamic_cast<Vampire *>(pTargetCreature);
+		Silver_t silverDamage = 0;
+
+		Tile& rTile = pZone->getTile( TX, TY );
+
+		if ( rTile.getEffect( Effect::EFFECT_CLASS_GRAY_DARKNESS ) != NULL
+			&& ( bWideTarget && bPhysicDamage )
+			)
+			//&& canBlockByGrayDarkness( SkillType ) )
+		{
+			EffectGrayDarkness* pEffect = dynamic_cast<EffectGrayDarkness*>(rTile.getEffect(Effect::EFFECT_CLASS_GRAY_DARKNESS));
+			Assert( pEffect != NULL );
+
+			// 그레이 다크니스 안에서 데미지 30%감소
+			//Damage = (Damage_t)(Damage*0.7);
+			// 데미지 감소율 수정. 2005.11.30 by bezz
+			Damage -= (Damage_t) getPercentValue( Damage, min( 15, 1 + pEffect->getLevel()/30 ) );
+		}
+
+		// CauseCriticalWounds 가 걸려있다면 데미지 감소
+		if ( pVampire->isFlag( Effect::EFFECT_CLASS_CAUSE_CRITICAL_WOUNDS ) )
+		{
+			EffectCauseCriticalWounds* pEffect = dynamic_cast<EffectCauseCriticalWounds*>(pVampire->findEffect( Effect::EFFECT_CLASS_CAUSE_CRITICAL_WOUNDS ));
+			Assert( pEffect != NULL );
+
+			int ratio = 100;
+			ratio -= pEffect->getDamageReduceRatio();
+			if ( ratio < 0 ) ratio = 0;
+
+			Damage = max(1,getPercentValue( Damage, ratio ));
+		}
+
+		if (pAttacker != NULL && pAttacker->isSlayer())
+		{
+			// 공격자가 슬레이어라면 데미지에 은 데미지가 추가될 수가 있다.
+			silverDamage = computeSlayerSilverDamage(pAttacker, Damage, pAttackerMI);
+		}
+
+		// 은 데미지는 추가 데미지이다.
+		Damage += silverDamage;
+
+		if ( pVampire->isFlag( Effect::EFFECT_CLASS_HAS_BLOOD_BIBLE ) ) Damage = (Damage_t)( Damage * 1.5 );
+
+//		cout << "before " << Damage << endl;
+//		if ( pSkillProperty->isMagic() )
+		if ( bMagicDamage )
+		{
+			Damage -= min(Damage-1, (int)pVampire->getMagicDamageReduce() );
+
+			// 20070724
+			if ( pVampire->isFlag(Effect::EFFECT_CLASS_IMPREGNABLE_INCENSE) )
+			{
+				Damage = getPercentValue( Damage, 80 );
+			}
+			else if ( pVampire->isFlag(Effect::EFFECT_CLASS_ODIN_FORCE_SCROLL) )
+			{
+				Damage = getPercentValue( Damage, 90 );
+			}
+		}
+//		else if ( pSkillProperty->isPhysic() )
+		else if ( bPhysicDamage )
+		{
+			Damage -= min(Damage-1, (int)pVampire->getPhysicDamageReduce() );
+
+			// 20070724
+			if ( pVampire->isFlag(Effect::EFFECT_CLASS_IMPREGNABLE_INCENSE) )
+			{
+				Damage = getPercentValue( Damage, 80 );
+			}
+			else if ( pVampire->isFlag(Effect::EFFECT_CLASS_TITUOS_FORCE_SCROLL) )
+			{
+				Damage = getPercentValue( Damage, 90 );
+			}
+		}
+//		cout << "after " << Damage << endl;
+
+		HP_t currentHP = pVampire->getHP(ATTR_CURRENT);
+
+		if ( canKillTarget )
+			Result = max(0, (int)currentHP - (int)Damage);
+		else
+			Result = max(1, (int)currentHP - (int)Damage);
+
+		pVampire->setHP(Result, ATTR_CURRENT);
+
+		// Mephisto 이펙트 걸려있으면 HP 30% 이하일때 풀린다.
+		if (pVampire->isFlag(Effect::EFFECT_CLASS_MEPHISTO))
+		{
+			HP_t maxHP = pVampire->getHP(ATTR_MAX);
+
+			// 33% ... 케케..
+			if (currentHP*3 < maxHP)
+			{
+				Effect* pEffect = pVampire->findEffect( Effect::EFFECT_CLASS_MEPHISTO );
+				if ( pEffect != NULL )
+				{
+					pEffect->setDeadline(0);
+				}
+				else
+				{
+					pVampire->removeFlag(Effect::EFFECT_CLASS_MEPHISTO);
+				}
+//				pVampire->getEffectManager()->deleteEffect( Effect::EFFECT_CLASS_MEPHISTO );
+			}
+		}
+
+
+		bBroadcastTargetHP = true;
+		bSendTargetHP      = true;
+
+		if (silverDamage != 0 && pVampire->getSilverDamage() < (pVampire->getHP(ATTR_MAX)/3))
+		{
+			Silver_t newSilverDamage = pVampire->getSilverDamage() + silverDamage;
+			pVampire->saveSilverDamage(newSilverDamage);
+			if (pMI) pMI->addShortData(MODIFY_SILVER_DAMAGE, newSilverDamage);
+		}
+	} 
+	////////////////////////////////////////////////////////////
+	// 맞는 놈이 아우스터스일 경우
+	////////////////////////////////////////////////////////////
+	else if (pTargetCreature->isOusters())
+	{
+		Ousters* pOusters     = dynamic_cast<Ousters *>(pTargetCreature);
+		Silver_t silverDamage = 0;
+
+		if (pOusters->isFlag( Effect::EFFECT_CLASS_REACTIVE_ARMOR ))
+		{
+			EffectReactiveArmor* pEffect = dynamic_cast<EffectReactiveArmor*>(pOusters->findEffect(Effect::EFFECT_CLASS_REACTIVE_ARMOR));
+			if ( pEffect != NULL && pEffect->getDamageReduce() != 0 )
+			{
+				if ( bPhysicDamage )
+				{
+					Damage -= getPercentValue( Damage, pEffect->getDamageReduce() );
+				}
+			}
+		}
+
+		// Divine Shield 로 인해 마법 데미지가 일부 MP로 흡수된다.
+		if (pOusters->isFlag( Effect::EFFECT_CLASS_DIVINE_SPIRITS ) && pSkillProperty->isMagic())
+		{
+			EffectDivineSpirits* pEffect = dynamic_cast<EffectDivineSpirits*>(pOusters->findEffect(Effect::EFFECT_CLASS_DIVINE_SPIRITS));
+			if ( pEffect != NULL )
+			{
+				int Ratio = pEffect->getBonus();
+				Damage_t mpDamage = (Damage_t)(((DWORD)Damage) * Ratio / 100);
+				mpDamage = min(Damage, mpDamage);
+				mpDamage = min(pOusters->getMP(), mpDamage);
+
+				Damage -= mpDamage;
+
+				MP_t resultMP = pOusters->getMP() - mpDamage;
+				pOusters->setMP(resultMP, ATTR_CURRENT);
+				bSendTargetMP = true;
+			}
+		}
+
+		if ( pOusters->isFlag( Effect::EFFECT_CLASS_FROZEN_ARMOR ) && pSkillProperty->isMelee())
+		{
+			EffectFrozenArmor* pFrozenArmor = dynamic_cast<EffectFrozenArmor*>(pOusters->findEffect( Effect::EFFECT_CLASS_FROZEN_ARMOR ));
+			if ( pFrozenArmor != NULL )
+			{
+				Damage -= getPercentValue( Damage, pFrozenArmor->getBonus() );
+				if ( pAttacker != NULL )
+				{
+					// 이팩트 클래스를 만들어 붙인다.
+					EffectIceFieldToCreature* pEffect = new EffectIceFieldToCreature(pAttacker, true);
+					pEffect->setDeadline(pFrozenArmor->getTargetDuration());
+					pAttacker->addEffect(pEffect);
+					pAttacker->setFlag(Effect::EFFECT_CLASS_ICE_FIELD_TO_CREATURE);
+
+					GCAddEffect gcAddEffect;
+					gcAddEffect.setObjectID(pAttacker->getObjectID());
+					gcAddEffect.setEffectID(pEffect->getSendEffectClass());
+					gcAddEffect.setDuration(pFrozenArmor->getTargetDuration());
+
+					pAttacker->getZone()->broadcastPacket( pAttacker->getX(), pAttacker->getY(), &gcAddEffect );
+				}
+			}
+		}
+
+		// CauseCriticalWounds 가 걸려있다면 데미지 감소
+		if ( pOusters->isFlag( Effect::EFFECT_CLASS_CAUSE_CRITICAL_WOUNDS ) )
+		{
+			EffectCauseCriticalWounds* pEffect = dynamic_cast<EffectCauseCriticalWounds*>(pOusters->findEffect( Effect::EFFECT_CLASS_CAUSE_CRITICAL_WOUNDS ));
+			Assert( pEffect != NULL );
+
+			int ratio = 100;
+			ratio -= pEffect->getDamageReduceRatio();
+			if ( ratio < 0 ) ratio = 0;
+
+			Damage = max(1,getPercentValue( Damage, ratio ));
+		}
+
+		if (pAttacker != NULL && pAttacker->isSlayer())
+		{
+			// 공격자가 슬레이어라면 데미지에 은 데미지가 추가될 수가 있다.
+			// 아우스터스는 은 데미지를 1.5배 받는다.
+			silverDamage = (Silver_t)(computeSlayerSilverDamage(pAttacker, Damage, pAttackerMI) * 1.5);
+			silverDamage = max( 0, getPercentValue( silverDamage, 100 - pOusters->getSilverResist() ) );
+		}
+
+		// 은 데미지는 추가 데미지이다.
+		Damage += silverDamage;
+
+		HP_t currentHP = pOusters->getHP(ATTR_CURRENT);
+
+//		cout << "before " << Damage << endl;
+//		if ( pSkillProperty->isMagic() )
+		if ( bMagicDamage )
+		{
+			Damage -= min(Damage-1, (int)pOusters->getMagicDamageReduce() );
+
+			// 20070724
+			if ( pOusters->isFlag(Effect::EFFECT_CLASS_IMPREGNABLE_INCENSE) )
+			{
+				Damage = getPercentValue( Damage, 80 );
+			}
+			else if ( pOusters->isFlag(Effect::EFFECT_CLASS_ODIN_FORCE_SCROLL) )
+			{
+				Damage = getPercentValue( Damage, 90 );
+			}
+			else if ( pOusters->isFlag(Effect::EFFECT_CLASS_ADV2CYCLINGWARROCK) )
+			{
+				Damage = getPercentValue( Damage, 70 );
+			}
+		}
+//		else if ( pSkillProperty->isPhysic() )
+		else if ( bPhysicDamage )
+		{
+			Damage -= min(Damage-1, (int)pOusters->getPhysicDamageReduce() );
+
+			// 20070724
+			if ( pOusters->isFlag(Effect::EFFECT_CLASS_IMPREGNABLE_INCENSE) )
+			{
+				Damage = getPercentValue( Damage, 80 );
+			}
+			else if ( pOusters->isFlag(Effect::EFFECT_CLASS_TITUOS_FORCE_SCROLL) )
+			{
+				Damage = getPercentValue( Damage, 90 );
+			}
+		}
+//		cout << "after " << Damage << endl;
+
+		if ( canKillTarget )
+			Result = max(0, (int)currentHP - (int)Damage);
+		else
+			Result = max(1, (int)currentHP - (int)Damage);
+
+		pOusters->setHP(Result, ATTR_CURRENT);
+
+		bBroadcastTargetHP = true;
+		bSendTargetHP      = true;
+
+		if (silverDamage != 0 && pOusters->getSilverDamage() < (pOusters->getHP(ATTR_MAX)/3))
+		{
+			Silver_t newSilverDamage = pOusters->getSilverDamage() + silverDamage;
+			pOusters->saveSilverDamage(newSilverDamage);
+			if (pMI) pMI->addShortData(MODIFY_SILVER_DAMAGE, newSilverDamage);
+		}
+	} 
+	////////////////////////////////////////////////////////////
+	// 맞는 놈이 몬스터일 경우
+	////////////////////////////////////////////////////////////
+	else if (pTargetCreature->isMonster()) 
+	{
+		Monster* pMonster     = dynamic_cast<Monster *>(pTargetCreature);
+		Silver_t silverDamage = 0;
+
+		if (pAttacker != NULL && pAttacker->isSlayer())
+		{
+			// 공격자가 슬레이어라면 데미지에 은 데미지가 추가될 수가 있다.
+			silverDamage = computeSlayerSilverDamage(pAttacker, Damage, pAttackerMI);
+		}
+
+		// 은 데미지는 추가 데미지이다.
+		Damage += silverDamage;
+
+		Damage_t decreaseDamage = getPercentValue( Damage, pMonster->getDecreaseDamagePercent() );
+
+		Damage -= decreaseDamage;
+
+		if ( canKillTarget )
+			Result = max(0, (int)pMonster->getHP(ATTR_CURRENT) - (int)Damage);
+		else
+			Result = max(1, (int)pMonster->getHP(ATTR_CURRENT) - (int)Damage);
+
+		pMonster->setHP(Result,  ATTR_CURRENT);
+
+		if ( pMonster->isFlag( Effect::EFFECT_CLASS_SHARE_HP ) )
+		{
+			EffectShareHP* pEffect = dynamic_cast<EffectShareHP*>(pMonster->findEffect( Effect::EFFECT_CLASS_SHARE_HP ));
+			if ( pEffect != NULL )
+			{
+				list<ObjectID_t>::iterator itr = pEffect->getSharingCreatures().begin();
+
+				for ( ; itr != pEffect->getSharingCreatures().end() ; ++itr )
+				{
+					Monster* pMonster = dynamic_cast<Monster*>(pZone->getCreature( *itr ));
+					if ( pMonster != NULL )
+					{
+						GCStatusCurrentHP gcHP;
+						pMonster->setHP(Result, ATTR_CURRENT);
+						gcHP.setObjectID( pMonster->getObjectID() );
+						gcHP.setCurrentHP( Result );
+						pZone->broadcastPacket( pMonster->getX(), pMonster->getY(), &gcHP );
+					}
+				}
+			}
+		}
+
+		if (Result == 0 && pAttacker!=NULL && pAttacker->isPC())
+		{
+			increaseFame(pAttacker, Damage);
+
+			PlayerCreature* pAttackerPC = dynamic_cast<PlayerCreature*>(pAttacker);
+			Assert( pAttackerPC != NULL );
+
+			GCModifyInformation gcFameMI;
+			gcFameMI.addLongData( MODIFY_FAME, pAttackerPC->getFame() );
+
+			pAttackerPC->getPlayer()->sendPacket( &gcFameMI );
+
+//			if ( pAttackerMI != NULL ) pAttackerMI->addLongData(MODIFY_FAME, pAttackerPC->getFame());
+		}
+
+		bBroadcastTargetHP = true;
+
+		if (silverDamage != 0 && pMonster->getSilverDamage() < (pMonster->getHP(ATTR_MAX)/2))
+		{
+			pMonster->setSilverDamage(pMonster->getSilverDamage() + silverDamage);
+		}
+
+		pMonster->setDamaged(true);
+
+		if (pAttacker != NULL && pAttacker->isPC())
+		{
+			// 맞는 놈이 몬스터이고, 공격자가 사람이라면,
+			// 데미지에 따라서 변하는 우선권 테이블을 갱신해 주어야 한다.
+			pMonster->addPrecedence(pAttacker->getName(), pAttacker->getPartyID(), Damage);
+			pMonster->setLastHitCreatureClass(pAttacker->getCreatureClass());
+		}
+
+		/*
+		// 몬스터가 만약 죽었다면 우선권 계산을 해줘야 한다.
+		if (pMonster->isDead())
+		{
+			PrecedenceTable* pTable = pMonster->getPrecedenceTable();
+			
+			pTable->compute();
+
+			pMonster->setHostName(pTable->getHostName());
+			pMonster->setHostPartyID(pTable->getHostPartyID());
+		}
+		*/
+		// 몬스터가 아직 죽지는 않았지만, 흡혈이 가능한 상태라면,
+		// 만약 우선권 계산을 하지 않았다면 계산을 해준다.
+		if (pMonster->getHP(ATTR_CURRENT)*3 < pMonster->getHP(ATTR_MAX))
+		{
+			PrecedenceTable* pTable = pMonster->getPrecedenceTable();
+
+			// HP가 3분의 1 이하인 상태라고 무조건 계산을 하면, 
+			// 매턴마다 의미가 없는 계산을 계속 하게 되므로, 
+			// 한번 계산을 하고 나면, 죽기 전까지는 다시 계산하지 않도록
+			// 플래그를 세팅해 준다. 이 플래그를 이용하여 필요없는 계산을 줄인다.
+			if (pTable->getComputeFlag() == false)
+			{
+				// 계산을 해준다.
+				pTable->compute();
+
+				// 호스트의 이름과 파티 ID를 이용하여, 이펙트를 걸어준다.
+				EffectPrecedence* pEffectPrecedence = new EffectPrecedence(pMonster);
+				pEffectPrecedence->setDeadline(100);
+				pEffectPrecedence->setHostName(pTable->getHostName());
+				pEffectPrecedence->setHostPartyID(pTable->getHostPartyID());
+				pMonster->setFlag(Effect::EFFECT_CLASS_PRECEDENCE);
+				pMonster->addEffect(pEffectPrecedence);
+			}
+		}
+
+		if ( pMonster->getMonsterType() == 722 && pAttacker != NULL && !pAttacker->isFlag( Effect::EFFECT_CLASS_BLINDNESS ) )
+		{
+			if ( (rand()%100)<30 )
+			{
+				// 질드레 석상이지롱
+				EffectBlindness* pEffect = new EffectBlindness(pAttacker);
+				pEffect->setDamage(50);
+				pEffect->setNextTime(0);
+				pEffect->setDeadline(100);
+				pAttacker->setFlag( Effect::EFFECT_CLASS_BLINDNESS );
+				pAttacker->addEffect( pEffect );
+
+				GCAddEffect gcAddEffect;
+				gcAddEffect.setObjectID( pAttacker->getObjectID() );
+				gcAddEffect.setEffectID( pEffect->getSendEffectClass() );
+				gcAddEffect.setDuration( 100 );
+
+				pZone->broadcastPacket( pAttacker->getX(), pAttacker->getY(), &gcAddEffect );
+			}
+		}
+	}
+
+	// Defense Blood Burst Point 를 처리한다.
+	if ( bSendTargetHP && pTargetCreature != NULL && pTargetCreature->isPC() )
+	{
+		PlayerCreature* pTargetPC = dynamic_cast<PlayerCreature*>(pTargetCreature);
+		Assert( pTargetPC != NULL );
+
+		pTargetPC->increaseDefenseBloodBurstPoint( 2 );
+
+		if ( pMI )
+			pMI->addShortData(MODIFY_DEFENSE_BLOOD_BURST_POINT, pTargetPC->getDefenseBloodBurstPoint() );
+	}
+
+	// 펫에 마법이 걸려있다면 확률적으로 공격자를 마비 시킬 수 있다.
+	if ( pAttacker != NULL && !pAttacker->isPC() && pTargetCreature != NULL && pTargetCreature->isPC() )
+	{
+		PlayerCreature* pTargetPC = dynamic_cast<PlayerCreature*>(pTargetCreature);
+		Assert( pTargetPC != NULL );
+
+		PetInfo* pPetInfo = pTargetPC->getPetInfo();
+		// 20070720
+		if ( pPetInfo != NULL && pPetInfo->getEnchantSkill() != 0 )
+		{
+			Monster* pMonster = dynamic_cast<Monster*>(pAttacker);
+			Assert( pMonster != NULL );
+
+			// 4% 확률 20070720 판매 되었던 아이템이나 사용되지 않을 것이라고 해서 관여 하지 않았음;
+			if ( rand() % 25 == 0 && pPetInfo->getMagicRemainSec() > 0 )
+			{
+				EffectSimplePassive* pEffect = new EffectSimplePassive( pAttacker );
+				pEffect->setEffectClass( Effect::EFFECT_CLASS_LOSE_SIGHT );
+				pEffect->setDeadline( 50 );
+				pAttacker->setFlag( Effect::EFFECT_CLASS_LOSE_SIGHT );
+				pAttacker->addEffect( pEffect );
+
+				GCAddEffect gcAddEffect;
+				gcAddEffect.setObjectID( pAttacker->getObjectID() );
+				gcAddEffect.setEffectID( pEffect->getEffectClass() );
+				gcAddEffect.setDuration( 50 );
+
+				pAttacker->getZone()->broadcastPacket( pAttacker->getX(), pAttacker->getY(), &gcAddEffect );
+			}
+			// 20070720 
+			else if ( pPetInfo->getEnchantSkill() != 0 )
+			{
+				//int percentValue = max( 1, min( 95, 10 - ( pAttacker->getLevel() - pTargetPC->getLevel() ) / 3 ) );
+                                int percentValue = 200;
+				int randRatio = rand()%100+1;
+
+				if( randRatio < percentValue && !pZone->isHellGardenTower() 
+				&& pZone->getZoneID() != 5000 && pZone->getZoneID() != 5010 && pZone->getZoneID() != 5020 && pZone->getZoneID() != 5030 && pZone->getZoneID() != 5040 && !pMonster->isMaster() )
+				{
+					if( pPetInfo->getEnchantSkill() == 1 )
+					{
+						EffectSimplePassive* pEffect = new EffectSimplePassive( pAttacker );
+						pEffect->setEffectClass( Effect::EFFECT_CLASS_LOSE_SIGHT );
+						pEffect->setDeadline( 20 );
+						pAttacker->setFlag( Effect::EFFECT_CLASS_LOSE_SIGHT );
+						pAttacker->addEffect( pEffect );
+
+						GCAddEffect gcAddEffect;
+						gcAddEffect.setObjectID( pAttacker->getObjectID() );
+						gcAddEffect.setEffectID( pEffect->getEffectClass() );
+						gcAddEffect.setDuration( 20 );
+
+						pAttacker->getZone()->broadcastPacket( pAttacker->getX(), pAttacker->getY(), &gcAddEffect );
+					}
+					else if( pPetInfo->getEnchantSkill() == 2 )
+					{
+						EffectIceOfSoulStone* pEffect = new EffectIceOfSoulStone(pAttacker);
+						pEffect->setDeadline(50);
+						pAttacker->addEffect(pEffect);
+						pAttacker->setFlag(Effect::EFFECT_CLASS_ICE_OF_SOUL_STONE);
+
+						GCAddEffect gcAddEffect;
+						gcAddEffect.setObjectID(pAttacker->getObjectID());
+						gcAddEffect.setEffectID(pEffect->getSendEffectClass());
+						gcAddEffect.setDuration(50);
+
+						pAttacker->getZone()->broadcastPacket( pAttacker->getX(), pAttacker->getY(), &gcAddEffect );
+					}
+					else if( pPetInfo->getEnchantSkill() == 4 )
+					{
+                                                			HP_t hp = 0;
+			MP_t mp = 0;
+
+			if ( pTargetPC->isSlayer() )
+			{
+				Slayer* pSlayer = dynamic_cast<Slayer*>(pTargetPC);
+				hp = pSlayer->getHP(ATTR_MAX);
+				pSlayer->setHP(hp);
+				mp = pSlayer->getMP(ATTR_MAX);
+				pSlayer->setMP(mp);
+			}
+			else if (pTargetPC->isVampire() )
+			{
+				Vampire* pVampire = dynamic_cast<Vampire*>(pTargetPC);
+				hp = pVampire->getHP(ATTR_MAX);
+				pVampire->setHP(hp);
+
+				if ( pVampire->getSilverDamage() != 0 )
+				{
+					pVampire->setSilverDamage(0);
+					GCModifyInformation gcMI;
+					gcMI.addShortData(MODIFY_SILVER_DAMAGE,0);
+					pGamePlayer->sendPacket(&gcMI);
+				}
+			}
+			else if (pTargetPC->isOusters() )
+			{
+				Ousters* pOusters = dynamic_cast<Ousters*>(pTargetPC);
+				hp = pOusters->getHP(ATTR_MAX);
+				pOusters->setHP(hp);
+
+				if ( pTargetPC->getSilverDamage() != 0 )
+				{
+					pOusters->setSilverDamage(0);
+					GCModifyInformation gcMI;
+					gcMI.addShortData(MODIFY_SILVER_DAMAGE,0);
+					pGamePlayer->sendPacket(&gcMI);
+				}
+
+				mp = pOusters->getMP(ATTR_MAX) * 2;
+				pOusters->setMP(mp);
+			}
+
+			if ( hp != 0 )
+			{
+				// 

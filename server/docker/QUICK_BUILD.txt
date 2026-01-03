@@ -1,0 +1,63 @@
+========================================
+DarkEden v670 - Quick Build Reference
+========================================
+
+INDIVIDUAL SERVER BUILD SCRIPTS:
+---------------------------------
+
+1. Build Login Server Only:
+   cd /mnt/c/games/DarkEdenv670/DK670_Source/server/docker
+   ./build-loginserver.sh
+
+2. Build Shared Server Only:
+   cd /mnt/c/games/DarkEdenv670/DK670_Source/server/docker
+   ./build-sharedserver.sh
+
+3. Build Game Server Only:
+   cd /mnt/c/games/DarkEdenv670/DK670_Source/server/docker
+   ./build-gameserver.sh
+
+WHAT EACH SCRIPT DOES:
+----------------------
+
+✅ Builds Core library (if needed)
+✅ Builds server-specific packet libraries (if needed)
+✅ Builds database libraries (if needed)
+✅ Builds the server binary
+✅ Copies binary to Docker context
+✅ Builds Docker image
+✅ Verifies image creation
+
+STARTING SERVERS:
+-----------------
+
+After building, start individual servers:
+
+docker compose up loginserver      # Start only login server
+docker compose up sharedserver     # Start only shared server
+docker compose up gameserver       # Start only game server
+docker compose up                  # Start all servers
+
+REBUILD AFTER CODE CHANGES:
+----------------------------
+
+After modifying login server code:
+  ./build-loginserver.sh
+  docker compose up loginserver
+
+After modifying shared server code:
+  ./build-sharedserver.sh
+  docker compose up sharedserver
+
+After modifying game server code:
+  ./build-gameserver.sh
+  docker compose up gameserver
+
+LOCATIONS:
+----------
+
+Binaries:     dev-workstation/bin/
+Docker:       docker/[loginserver|sharedserver|gameserver]/
+
+========================================
+

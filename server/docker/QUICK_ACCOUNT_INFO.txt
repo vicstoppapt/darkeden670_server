@@ -1,0 +1,67 @@
+========================================
+DARKEDEN v670 - QUICK ACCOUNT INFO
+========================================
+
+TEST ACCOUNTS CREATED:
+======================
+
+1. Normal User Account:
+   Username: test
+   Password: test123
+   Type: Normal Player (Author = 2)
+   
+   Note: The password hash is set to match existing accounts.
+   You may need to register this account through the client
+   to set the correct password, or use the password reset script.
+
+2. GM Account:
+   Username: gm
+   Password: gm123
+   Type: Game Master (Author = 1)
+   
+   Note: The password hash is set to match existing accounts.
+   You may need to register this account through the client
+   to set the correct password, or use the password reset script.
+
+========================================
+ACCOUNT TYPES (Author Field):
+========================================
+
+Author = 0  →  Administrator (Full privileges)
+Author = 1  →  Game Master (GM privileges)
+Author = 2  →  Normal Player (Default)
+
+========================================
+HOW TO USE:
+========================================
+
+1. List all accounts:
+   bash list-accounts.sh
+
+2. Create test account:
+   mysql -u elcastle -p'elca005' -h 127.0.0.1 DARKEDEN < create-test-account-simple.sql
+
+3. Create GM account:
+   mysql -u elcastle -p'elca005' -h 127.0.0.1 DARKEDEN < create-gm-account-simple.sql
+
+4. Check specific account:
+   mysql -u elcastle -p'elca005' -h 127.0.0.1 DARKEDEN -e "SELECT PlayerID, Name, Author, Access FROM Player WHERE PlayerID='test';"
+
+========================================
+IMPORTANT NOTES:
+========================================
+
+- The password hash used (*E6CC90B878B948C35E92B003C792C46C58C4AF40) 
+  is from existing accounts in the database. This may not match
+  the plaintext passwords (test123, gm123).
+
+- To ensure passwords work correctly, you can:
+  1. Register the account through the game client (recommended)
+  2. Or manually update the password hash after creating the account
+
+- SSN (Social Security Number) must be unique for each account
+
+- See ACCOUNT_GUIDE.md for detailed information
+
+========================================
+

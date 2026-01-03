@@ -1,0 +1,37 @@
+-- MySQL dump 10.13  Distrib 5.5.62, for debian-linux-gnu (i686)
+--
+-- Host: localhost    Database: DARKEDEN
+-- ------------------------------------------------------
+-- Server version	5.5.62-0ubuntu0.14.04.1
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!40101 SET NAMES utf8 */;
+/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
+/*!40103 SET TIME_ZONE='+00:00' */;
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Dumping data for table `MotorcycleInfo`
+--
+
+LOCK TABLES `MotorcycleInfo` WRITE;
+/*!40000 ALTER TABLE `MotorcycleInfo` DISABLE KEYS */;
+INSERT INTO `MotorcycleInfo` VALUES (0,'Â½Âº????Â¾Ã°','Scorpion',400000,0,0,0,300,80,1),(1,'?Â£?Â©Â¾???','Hawkeye',1000000,0,0,0,400,100,1),(2,'??Â´?Â½Âº','Phoenix',1500000,0,0,0,500,120,1),(3,'Â½Ã£Â´ÃµÂ¹Ã¶ÂµÃ¥','ThunderBird',2000000,0,0,0,600,150,1),(4,'Â¿Â£?Â© ?Â®','AngelWing',3000000,0,0,0,700,200,1),(5,'Â·Ã§ÂºÃ±Â¾?Â¶Â¼','Rubiate',3000000,0,0,0,700,200,1),(6,'B2-Â¸Ã³Â½Âº??','B2-Monster',3000000,0,0,0,700,200,1),(7,'D-?Ã¤Â¸Â¶?Â£?Â©','D-Tomahawk',3000000,0,0,0,700,200,1),(8,'?Ã¯Â¹????Â©','Hell Bike',3000000,0,0,0,700,400,1),(9,'??Â¹Ã¶Â¹????Â¬','Hover Vehicle',3000000,0,0,0,700,400,1),(10,'kongqibangtui','Air Gaiter',3000000,0,0,0,700,400,1),(11,'feiji','feiji',3000000,0,0,0,700,400,1);
+/*!40000 ALTER TABLE `MotorcycleInfo` ENABLE KEYS */;
+UNLOCK TABLES;
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+-- Dump completed on 2025-12-28 22:50:14

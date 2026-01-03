@@ -1,0 +1,37 @@
+-- MySQL dump 10.13  Distrib 5.5.62, for debian-linux-gnu (i686)
+--
+-- Host: localhost    Database: DARKEDEN
+-- ------------------------------------------------------
+-- Server version	5.5.62-0ubuntu0.14.04.1
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!40101 SET NAMES utf8 */;
+/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
+/*!40103 SET TIME_ZONE='+00:00' */;
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Dumping data for table `ssk_admins`
+--
+
+LOCK TABLES `ssk_admins` WRITE;
+/*!40000 ALTER TABLE `ssk_admins` DISABLE KEYS */;
+INSERT INTO `ssk_admins` VALUES (0,1,1,0,'|0|','393916660@qq.com','bxadmin','33dcf11cc9360b35d477f3efe75760ca',1,1,'ç³»ç?é«˜çº§ç®¡ç†??','??','é«˜çº§ç®¡ç†?˜','ç«¥æµ·','images/faces/1/5.jpg','393916660','1366367502','?—äº¬ï?010-66666666\r\nä¸Šæµ·ï?021-55669999',1338043372,1450480915,1450658037,237,1,'400-800-6600'),(0,15,1,1,'|0|1|','admin','ç®¡ç†?˜','4b9df8d95bbc9834f461d05b3fb73a16',1,2,'ç³»ç?è´?·ç®¡ç†??','??','ç®¡ç†?˜','','','','','',1338898757,1490531578,1491006089,295,1,''),(0,17,2,1,'|0|1|','shenrui','æ²ˆ?ž','33dcf11cc9360b35d477f3efe75760ca',1,2,'ç³»ç?è´?·ç®¡ç†??','??','ç®¡ç†?˜','æ²ˆ?ž','images/faces/1/2.jpg','','','',1362478151,1362589509,1362596705,5,1,NULL);
+/*!40000 ALTER TABLE `ssk_admins` ENABLE KEYS */;
+UNLOCK TABLES;
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+-- Dump completed on 2025-12-28 22:50:17

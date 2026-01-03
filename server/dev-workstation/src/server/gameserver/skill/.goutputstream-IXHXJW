@@ -1,0 +1,48 @@
+//////////////////////////////////////////////////////////////////////////////
+// Filename    : RainbowSlasher.cpp
+// Written by  : elca@ewestsoft.com
+// Description :
+//////////////////////////////////////////////////////////////////////////////
+
+#include "LARSTROKE.h"
+#include "SimpleMeleeSkill.h"
+
+//////////////////////////////////////////////////////////////////////////////
+// 슬레이어 오브젝트 핸들러
+//////////////////////////////////////////////////////////////////////////////
+SkillResultType LARSTROKE::execute(Slayer * pSlayer, ObjectID_t TargetObjectID, SlayerSkillSlot * pSkillSlot, CEffectID_t CEffectID)
+	throw(Error)
+{
+	__BEGIN_TRY
+
+	//cout << "TID[" << Thread::self() << "]" << getSkillHandlerName() << " Begin" << endl;
+	Item* pWeapon = pSlayer->getWearItem( Slayer::WEAR_RIGHTHAND );
+	if ( pWeapon == NULL || pWeapon->getItemClass() != Item::ITEM_CLASS_SWORD )
+	{
+		executeSkillFailException(pSlayer, getSkillType());
+		
+		return SKILL_RESULT_FAIL_INVALID_ITEM;
+	}
+
+	SkillInput input(pSlayer, pSkillSlot);
+	SkillOutput output;
+	computeOutput(input, output);
+
+	SIMPLE_SKILL_INPUT param;
+	param.SkillType     = getSkillType();
+	param.SkillDamage   = output.Damage;
+	param.Delay         = output.Delay;
+	param.ItemClass     = Item::ITEM_CLASS_SWORD;
+	param.STRMultiplier = 8;
+	param.DEXMultiplier = 1;
+	param.INTMultiplier = 1;
+	param.bMagicHitRoll = false;
+	param.bMagicDamage  = false;
+	param.bAdd          = true;
+
+	SIMPLE_SKILL_OUTPUT result;
+
+	Creature* pTargetCreature = pSlayer->getZone()->getCreature( TargetObjectID );
+	bool bRangeCheck = pTargetCreature != NULL && verifyDistance(pSlayer, pTargetCreature, output.Range );
+
+	// 

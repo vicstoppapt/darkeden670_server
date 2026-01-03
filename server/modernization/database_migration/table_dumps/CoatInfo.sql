@@ -1,0 +1,37 @@
+-- MySQL dump 10.13  Distrib 5.5.62, for debian-linux-gnu (i686)
+--
+-- Host: localhost    Database: DARKEDEN
+-- ------------------------------------------------------
+-- Server version	5.5.62-0ubuntu0.14.04.1
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!40101 SET NAMES utf8 */;
+/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
+/*!40103 SET TIME_ZONE='+00:00' */;
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Dumping data for table `CoatInfo`
+--
+
+LOCK TABLES `CoatInfo` WRITE;
+/*!40000 ALTER TABLE `CoatInfo` DISABLE KEYS */;
+INSERT INTO `CoatInfo` VALUES (0,2,'Flak Jacket M','Flak Jacket M',3000,6,5,70000,1500,'10',5,'(GEN,1)(SUM,30)',0,'',50,130,18,65,1),(1,3,'Flak Jacket W','Flak Jacket W',3000,6,5,70000,1500,'10',5,'(GEN,2)(SUM,30)',0,'',50,130,18,65,1),(2,4,'Vest M','Vest M',10000,6,6,20000,3000,'20',10,'(GEN,1)(SUM,45)',1,'',45,110,15,63,1),(3,5,'Vest W','Vest W',10000,6,6,20000,3000,'20',10,'(GEN,2)(SUM,45)',1,'',45,110,15,63,1),(4,6,'Battle Suit M','Battle Suit M',20000,6,6,9100,4500,'30',15,'(GEN,1)(SUM,60)',2,'',40,100,12,61,1),(5,7,'Battle Suit W','Battle Suit W',20000,6,6,9100,4500,'30',15,'(GEN,2)(SUM,60)',2,'',40,100,12,61,1),(6,8,'Combat Suit M','Combat Suit M',30000,6,6,655,6000,'40',20,'(GEN,1)(SUM,75)',3,'',35,90,10,59,1),(7,9,'Combat Suit W','Combat Suit W',30000,6,6,655,6000,'40',20,'(GEN,2)(SUM,75)',3,'',35,90,10,59,1),(8,10,'Battle Mail M','Battle Mail M',95000,6,6,200,7500,'50',25,'(GEN,1)(SUM,115)',4,'',30,80,8,57,1),(9,11,'Battle Mail W','Battle Mail W',95000,6,6,200,7500,'50',25,'(GEN,2)(SUM,115)',4,'',30,80,8,57,1),(10,12,'Combat Mail M','Combat Mail M',120000,6,6,34,9000,'60',30,'(GEN,1)(SUM,165)',5,'',20,70,4,55,1),(11,13,'Combat Mail W','Combat Mail W',120000,6,6,34,9000,'60',30,'(GEN,2)(SUM,165)',5,'',20,70,4,55,1),(12,14,'Combat Armor M','Combat Armor M',150000,6,6,9,10000,'70',35,'(GEN,1)(SUM,220)',6,'',10,60,2,53,1),(13,15,'Combat Armor W','Combat Armor W',150000,6,6,9,10000,'70',35,'(GEN,2)(SUM,220)',6,'',10,60,2,53,1),(14,18,'War Armor M','War Armor M',250000,6,6,2,15000,'80',40,'(GEN,1)(SUM,280)',7,'',5,50,1,51,1),(15,19,'War Armor W','War Armor W',250000,6,6,2,15000,'80',40,'(GEN,2)(SUM,280)',7,'',5,50,1,51,1),(18,20,'Kahraman Armor M','Kahraman Armor M',400000,6,6,1,18000,'90',45,'(GEN,1)(SUM,300)',8,'',3,40,1,49,1),(19,21,'Kahraman Armor W','Kahraman Armor W',400000,6,6,1,18000,'90',45,'(GEN,2)(SUM,300)',8,'',3,40,1,49,1),(20,22,'Cuirassir Armor M','Cuirassir Armor M',800000,6,6,1,21000,'100',50,'(GEN,1)(SUM,340)',9,'',2,30,1,47,1),(21,23,'Cuirassir Armor W','Cuirassir Armor W',800000,6,6,1,21000,'100',50,'(GEN,2)(SUM,340)',9,'',2,30,1,47,1),(22,24,'Tournament Armor M','Tournament Armor M',800000,6,6,0,65000,'110',55,'(GEN,1)(SUM,360)',10,'',2,20,1,45,1),(23,25,'Tournament Armor W','Tournament Armor W',800000,6,6,0,65000,'110',55,'(GEN,2)(SUM,360)',10,'',2,20,1,45,1),(24,26,'Mesh Skin M','Mesh Skin M',800000,6,6,0,65000,'120',60,'(GEN,1)(ADV,1)',12,'RES+10,RES+10',0,100,0,40,1),(25,27,'Mesh Skin W','Mesh Skin W',800000,6,6,0,65000,'120',60,'(GEN,2)(ADV,1)',12,'RES+10,RES+10',0,100,0,40,1),(26,32,'Muscle Suit M','Muscle Suit M',800000,6,6,0,65000,'130',70,'(GEN,1)(ADV,11)',13,'RES+10,RES+6',0,100,0,40,1),(27,33,'Muscle Suit W','Muscle Suit W',800000,6,6,0,65000,'130',70,'(GEN,2)(ADV,11)',13,'RES+10,RES+6',0,100,0,40,1),(16,16,'Dragon cor Armor M','Dragon cor Armor M',999999,6,6,0,25000,'106',53,'(GEN,1)(SUM,160)',255,'STR+7,DEX+4,INT+5',0,0,0,0,1),(17,17,'Dragon cor Armor W','Dragon cor Armor W',999999,6,6,0,25000,'106',53,'(GEN,2)(SUM,160)',255,'STR+7,DEX+4,INT+5',0,0,0,0,1),(28,28,'Khali\'s Armor','Khali\'s Armor',400000,6,6,1,18000,'90',45,'(GEN,1)(SUM,30)',8,'',3,20,1,49,1),(29,29,'Khali\'s Armor','Khali\'s Armor',400000,6,6,1,18000,'90',45,'(GEN,2)(SUM,30)',8,'',3,20,1,49,1),(30,6,'Valkirie Battle Suit M','Valkirie Battle Suit M',20000,6,6,9100,4500,'30',15,'(GEN,1)(SUM,30)',2,'',40,20,12,61,1),(31,7,'Valkirie Battle Suit W','Valkirie Battle Suit W',20000,6,6,9100,4500,'30',15,'(GEN,2)(SUM,30)',2,'',40,20,12,61,1),(32,34,'Coring Suit M','Coring Suit M',800000,6,6,0,43000,'140',70,'(GEN,1)(ADV,21)',14,'RES+10,RES+6',0,100,0,40,1),(33,35,'Coring Suit W','Coring Suit W',800000,6,6,0,43000,'140',70,'(GEN,2)(ADV,21)',14,'RES+10,RES+6',0,100,0,40,1),(34,36,'Titanium Jacket M','Titanium Jacket M',1000000,6,6,0,45500,'150',75,'(GEN,1)(ADV,31)',15,'',0,100,0,40,1),(35,37,'Titanium Jacket W','Titanium Jacket W',1000000,6,6,0,45500,'150',75,'(GEN,2)(ADV,31)',15,'',0,100,0,40,1),(37,39,'Dyneema Keratain Suit W','Dyneema Keratain Suit W',1600000,6,6,0,50000,'180',100,'(GEN,2)(ADV,51)',16,'',0,100,0,40,1),(36,38,'Dyneema Keratain Suit M','Dyneema Keratain Suit M',1600000,6,6,0,50000,'180',100,'(GEN,1)(ADV,51)',16,'',0,100,0,40,1),(38,42,'Material Combat Suit M','Material Combat Suit M',2000000,6,6,0,50000,'198',116,'(GEN,1)(ADV,51)',17,'',0,100,0,40,1),(39,43,'Material Combat Suit W','Material Combat Suit W',2000000,6,6,0,50000,'198',116,'(GEN,2)(ADV,51)',17,'',0,100,0,40,1),(40,40,'Greed Polymer Nano Suit M','Greed Polymer Nano Suit M',2000000,6,6,0,50000,'238',140,'(GEN,1)(ADV,51)',16,'TOHIT+30',0,100,0,40,1),(41,41,'Greed Polymer Nano Suit W','Greed Polymer Nano Suit W',2000000,6,6,0,50000,'238',140,'(GEN,2)(ADV,51)',16,'TOHIT+30',0,100,0,40,1),(42,48,'Defensive Element Coat M','Defensive Element Coat M',2000000,6,6,0,50000,'233',145,'(GEN,1)(ADV,51)',17,'',0,100,0,40,1),(43,49,'Defensive Element Coat W','Defensive Element Coat W',2000000,6,6,0,50000,'233',145,'(GEN,2)(ADV,51)',17,'',0,100,0,40,1),(44,0,'Ancient Battle Armor M','Ancient Battle Armor M',1000000,6,6,0,45500,'180',100,'(GEN,1)(ADV,1)',15,'',0,100,0,40,1),(45,0,'Ancient Battle Armor W','Ancient Battle Armor W',1600000,6,6,0,50000,'180',100,'(GEN,2)(ADV,1)',16,'',0,100,0,40,1),(46,0,'Ancient Battle Armor M','Ancient Battle Armor M',1600000,6,6,0,50000,'180',100,'(GEN,1)(ADV,1)',16,'',0,100,0,40,1),(47,0,'Ancient Battle Armor W','Ancient Battle Armor W',2000000,6,6,0,50000,'180',100,'(GEN,2)(ADV,1)',17,'',0,100,0,40,1),(48,50,'HardBoiled Leather Jacket M','HardBoiled Leather Jacket M',2000000,6,6,0,50000,'255',168,'(GEN,1)(ADV,81)',17,'',0,100,0,40,1),(49,51,'Avenuse Shes Jacket W','Avenuse Shes Jacket W',2000000,6,6,0,50000,'255',168,'(GEN,2)(ADV,81)',16,'',0,100,0,40,1),(50,50,'Lovine Kampf Suit M','Lovine Kampf Suit M',2000000,6,6,0,50000,'261',173,'(GEN,1)(ADV,91)',17,'',0,100,0,40,1),(51,51,'lovine Kamp Suit W','lovine Kamp Suit W',2000000,6,6,0,50000,'261',173,'(GEN,2)(ADV,91)',16,'',0,100,0,40,1);
+/*!40000 ALTER TABLE `CoatInfo` ENABLE KEYS */;
+UNLOCK TABLES;
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+-- Dump completed on 2025-12-28 22:50:09

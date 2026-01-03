@@ -1,0 +1,26 @@
+========================================
+QUICK START - Rebuild Login & Start All
+========================================
+
+Run this command in WSL:
+
+cd /mnt/c/games/DarkEdenv670/DK670_Source/server/docker
+bash rebuild-login-and-start.sh
+
+This will:
+1. Build loginserver with new debug logging
+2. Copy binary to Docker
+3. Build Docker image
+4. Start all services (loginserver, sharedserver, gameserver)
+5. Show status
+
+After it completes, servers will be running and ready for client connection!
+
+To view logs:
+  docker compose logs -f loginserver
+
+To stop:
+  docker compose down
+
+========================================
+

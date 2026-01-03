@@ -1,0 +1,88 @@
+{
+	"name": "DarkEden v670 Development",
+	"build": {
+		"dockerfile": "Dockerfile",
+		"context": ".."
+	},
+	
+	// Workspace folder inside container
+	"workspaceFolder": "/workspace",
+	"workspaceMount": "source=${localWorkspaceFolder}/dev-workstation,target=/workspace,type=bind",
+	
+	// Features to add
+	"features": {
+		"ghcr.io/devcontainers/features/git:1": {},
+		"ghcr.io/devcontainers/features/github-cli:1": {}
+	},
+	
+	// Container user
+	"remoteUser": "vscode",
+	
+	// Ports to forward
+	"forwardPorts": [
+		9999,  // LoginServer
+		9998,  // GameServer TCP
+		9997,  // GameServer UDP
+		9977,  // SharedServer
+		3306,  // MySQL
+		5000,  // Log Server
+		5001   // Log Server (Shared)
+	],
+	
+	// Post-create commands (run after container is created)
+	"postCreateCommand": "bash .devcontainer/setup.sh",
+	
+	// VS Code/Cursor extensions to install
+	"customizations": {
+		"vscode": {
+			"extensions": [
+				"ms-vscode.cpptools",
+				"ms-vscode.cpptools-extension-pack",
+				"ms-vscode.cmake-tools",
+				"sumneko.lua",
+				"technosophos.vscode-make",
+				"ms-vscode.makefile-tools"
+			],
+			"settings": {
+				"C_Cpp.default.intelliSenseMode": "gcc-x64",
+				"C_Cpp.default.compilerPath": "/usr/bin/g++",
+				"C_Cpp.default.cStandard": "c98",
+				"C_Cpp.default.cppStandard": "c++98",
+				"C_Cpp.default.includePath": [
+					"${workspaceFolder}/**",
+					"/usr/include",
+					"/usr/local/include",
+					"/usr/local/lua-5.1.3/include",
+					"/usr/include/STL"
+				],
+				"files.associations": {
+					"*.h": "cpp",
+					"*.hpp": "cpp",
+					"Makefile": "makefile"
+				},
+				"makefile.launchConfigurations": [
+					{
+						"cwd": "${workspaceFolder}/src",
+						"binaryPath": "${workspaceFolder}/../prod-environment/darkeden/vs/bin/gameserver",
+						"binaryArgs": []
+					}
+				]
+			}
+		}
+	},
+	
+	// Mount volumes
+	"mounts": [
+		"source=${localWorkspaceFolder}/prod-environment,target=/workspace/prod-environment,type=bind,consistency=cached"
+	],
+	
+	// Container environment variables
+	"containerEnv": {
+		"DEBIAN_FRONTEND": "noninteractive",
+		"LANG": "en_US.UTF-8"
+	},
+	
+	// Run as root (needed for some installations)
+	"runArgs": ["--privileged"]
+}
+

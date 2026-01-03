@@ -1,0 +1,2 @@
+UPDATE GameServerInfo SET IP = '127.0.0.1' WHERE IP = '192.168.0.19';
+

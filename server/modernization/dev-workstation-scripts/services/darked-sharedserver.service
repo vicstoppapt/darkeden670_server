@@ -1,0 +1,23 @@
+[Unit]
+Description=DarkEden v670 Shared Server
+After=network.target mysql.service darked-loginserver.service
+Wants=mysql.service
+Requires=darked-loginserver.service
+
+[Service]
+Type=simple
+User=vicstoppa
+WorkingDirectory=/mnt/c/games/DarkEdenv670/DK670_Source/server/dev-workstation/bin
+ExecStart=/mnt/c/games/DarkEdenv670/DK670_Source/server/dev-workstation/bin/sharedserver -f /mnt/c/games/DarkEdenv670/DK670_Source/server/dev-workstation/conf/sharedserver.conf
+ExecStop=/bin/kill -TERM $MAINPID
+Restart=on-failure
+RestartSec=10
+StandardOutput=append:/mnt/c/games/DarkEdenv670/DK670_Source/server/dev-workstation/log/sharedserver.log
+StandardError=append:/mnt/c/games/DarkEdenv670/DK670_Source/server/dev-workstation/log/sharedserver.log
+
+# Resource limits
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target
+

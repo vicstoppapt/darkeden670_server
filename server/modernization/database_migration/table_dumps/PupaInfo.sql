@@ -1,0 +1,37 @@
+-- MySQL dump 10.13  Distrib 5.5.62, for debian-linux-gnu (i686)
+--
+-- Host: localhost    Database: DARKEDEN
+-- ------------------------------------------------------
+-- Server version	5.5.62-0ubuntu0.14.04.1
+
+/*!40101 SET @OLD_CHARACTER_SET_CLIENT=@@CHARACTER_SET_CLIENT */;
+/*!40101 SET @OLD_CHARACTER_SET_RESULTS=@@CHARACTER_SET_RESULTS */;
+/*!40101 SET @OLD_COLLATION_CONNECTION=@@COLLATION_CONNECTION */;
+/*!40101 SET NAMES utf8 */;
+/*!40103 SET @OLD_TIME_ZONE=@@TIME_ZONE */;
+/*!40103 SET TIME_ZONE='+00:00' */;
+/*!40014 SET @OLD_UNIQUE_CHECKS=@@UNIQUE_CHECKS, UNIQUE_CHECKS=0 */;
+/*!40014 SET @OLD_FOREIGN_KEY_CHECKS=@@FOREIGN_KEY_CHECKS, FOREIGN_KEY_CHECKS=0 */;
+/*!40101 SET @OLD_SQL_MODE=@@SQL_MODE, SQL_MODE='NO_AUTO_VALUE_ON_ZERO' */;
+/*!40111 SET @OLD_SQL_NOTES=@@SQL_NOTES, SQL_NOTES=0 */;
+
+--
+-- Dumping data for table `PupaInfo`
+--
+
+LOCK TABLES `PupaInfo` WRITE;
+/*!40000 ALTER TABLE `PupaInfo` DISABLE KEYS */;
+INSERT INTO `PupaInfo` VALUES (0,'Â±?Â¸Â° ?Âª??','Green Pupa',80,1,2,70000,'(HP,20,2,1)',4),(1,'??Â·Â¹Â½Â¬ ?Âª??','Fresh Pupa',200,1,2,50000,'(HP,40,2,2)',4),(2,'Â¾?ÂµÃ°? ?Âª??','Adequate Pupa',600,1,2,30000,'(HP,100,2,3)',4),(3,'Â¾??? ?Âª??','Ample Pupa',2500,1,2,10000,'(HP,200,2,4)',4),(4,'Â½Âº?Â£ ?Âª??','Swell Pupa',8500,1,2,5000,'(HP,400,2,5)',4),(6,'Â³Ã¬Â»Ã¶ Â»Ã§??','Green Candy',8500,1,2,100,'(HP,1000,1,1000)(MP,1000,1,1000)',4),(7,'Â°Â¡Â¸Ãª?Ã¹ Â¼??Ã­','Full Rice Cake',1,1,1,0,'(HP,300,1,300)(MP,300,1,300)',4),(5,'Â¹Ãº?Ã¶ ?Âª??','Bulge Pupa',22500,1,2,100,'(HP,600,2,6)',4);
+/*!40000 ALTER TABLE `PupaInfo` ENABLE KEYS */;
+UNLOCK TABLES;
+/*!40103 SET TIME_ZONE=@OLD_TIME_ZONE */;
+
+/*!40101 SET SQL_MODE=@OLD_SQL_MODE */;
+/*!40014 SET FOREIGN_KEY_CHECKS=@OLD_FOREIGN_KEY_CHECKS */;
+/*!40014 SET UNIQUE_CHECKS=@OLD_UNIQUE_CHECKS */;
+/*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
+/*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
+/*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
+/*!40111 SET SQL_NOTES=@OLD_SQL_NOTES */;
+
+-- Dump completed on 2025-12-28 22:50:16

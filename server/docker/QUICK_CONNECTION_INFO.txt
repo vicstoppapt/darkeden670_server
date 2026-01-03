@@ -1,0 +1,51 @@
+========================================
+DarkEden v670 - Quick Connection Info
+========================================
+
+CURRENT WSL IP: 172.22.45.117
+(Get current IP: wsl hostname -I)
+
+CLIENT CONNECTION:
+------------------
+Login Server:  172.22.45.117:9999 (TCP/UDP)
+Game Server:   172.22.45.117:9998 (TCP)
+Game Server:   172.22.45.117:9997 (UDP)
+Shared Server: 172.22.45.117:9977 (TCP)
+
+PORT STATUS (Verified):
+-----------------------
+✅ Login Server TCP (9999): OPEN
+✅ Login Server UDP (9999): LISTENING
+✅ Game Server TCP (9998): OPEN
+✅ Game Server UDP (9997): LISTENING
+✅ Shared Server TCP (9977): OPEN
+
+TEST COMMANDS:
+--------------
+Windows PowerShell:
+  .\test-ports.ps1
+
+WSL/Linux:
+  ./test-ports.sh
+
+Manual Test (Windows):
+  Test-NetConnection -ComputerName 172.22.45.117 -Port 9999
+
+Manual Test (WSL):
+  nc -zv 127.0.0.1 9999
+
+TROUBLESHOOTING:
+---------------
+1. If connection fails, check WSL IP: wsl hostname -I
+2. Verify ports: .\test-ports.ps1 (Windows) or ./test-ports.sh (WSL)
+3. Check Windows Firewall for ports 9999, 9998, 9997, 9977
+4. Verify servers running: wsl docker compose ps
+
+DOCUMENTATION:
+--------------
+- Network Architecture: NETWORK_ARCHITECTURE.md
+- Client Connection Guide: CLIENT_CONNECTION_GUIDE.md
+- Quick Start: QUICK_START.md
+
+========================================
+

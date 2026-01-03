@@ -1,0 +1,694 @@
+Database Verification Report
+Generated: Sun Dec 28 14:22:06 WET 2025
+==========================================
+
+
+Table Count: 565
+
+Old Table Count: 566
+⚠️  MISSING TABLES:
+TABLE_NAME
+
+Table Row Counts:
+-----------------------------------
+Table Name | Row Count
+-----------------------------------
+ARInfo                                   | 32
+ARObject                                 | 0
+⚠️  WARNING: Critical table ARObject has 0 rows
+AbnormalList                             | 0
+AcT                                      | 0
+AdvancementClassEXPInfo                  | 500
+AllName                                  | 0
+AttendCheck                              | 0
+AttrInfo                                 | 420
+BeltInfo                                 | 22
+BeltObject                               | 1
+BladeInfo                                | 32
+BladeObject                              | 1
+BlitzEvent                               | 0
+BloodBibleBonusInfo                      | 84
+BloodBibleBonusInfo_copy1                | 84
+BloodBibleInfo                           | 84
+BloodBibleObject                         | 3264
+BloodBibleSignInfo                       | 84
+BloodBibleSignObject                     | 0
+⚠️  WARNING: Critical table BloodBibleSignObject has 0 rows
+BombInfo                                 | 5
+BombMaterialInfo                         | 10
+BombMaterialObject                       | 0
+⚠️  WARNING: Critical table BombMaterialObject has 0 rows
+BombObject                               | 1
+BraceletInfo                             | 66
+BraceletObject                           | 0
+⚠️  WARNING: Critical table BraceletObject has 0 rows
+BugReportLog                             | 6
+BulletinBoardObject                      | 0
+⚠️  WARNING: Critical table BulletinBoardObject has 0 rows
+CallNPCCardInfo                          | 12
+CallNPCCardObject                        | 0
+⚠️  WARNING: Critical table CallNPCCardObject has 0 rows
+CanEnterGDRLair                          | 0
+CardCount                                | 0
+CarryingReceiverInfo                     | 7
+CarryingReceiverObject                   | 0
+⚠️  WARNING: Critical table CarryingReceiverObject has 0 rows
+CastleInfo                               | 12
+CastleShrineInfo                         | 6
+CastleSkillInfo                          | 6
+CastleStatInfo                           | 1
+CastleSymbolInfo                         | 6
+CastleSymbolObject                       | 0
+⚠️  WARNING: Critical table CastleSymbolObject has 0 rows
+ChangeGuild                              | 0
+ChangeWorld                              | 0
+CheckMoneyInfo                           | 3
+CheckMoneyObject                         | 0
+⚠️  WARNING: Critical table CheckMoneyObject has 0 rows
+ClientVersion                            | 2
+CoatInfo                                 | 52
+CoatObject                               | 1
+CodeSheetInfo                            | 2
+CodeSheetObject                          | 0
+⚠️  WARNING: Critical table CodeSheetObject has 0 rows
+CommonQuestItemInfo                      | 69
+CommonQuestItemObject                    | 8
+ComposMeiInfo                            | 6
+ComposMeiObject                          | 0
+⚠️  WARNING: Critical table ComposMeiObject has 0 rows
+ContractOfBloodInfo                      | 11
+ContractOfBloodObject                    | 0
+⚠️  WARNING: Critical table ContractOfBloodObject has 0 rows
+ContributeDegree                         | 10
+ContributeInfo                           | 7
+ContributeRewardCount                    | 0
+CoreZapInfo                              | 9
+CoreZapObject                            | 2
+CoupleInfo                               | 0
+⚠️  WARNING: Critical table CoupleInfo has 0 rows
+CoupleRingInfo                           | 4
+CoupleRingObject                         | 0
+⚠️  WARNING: Critical table CoupleRingObject has 0 rows
+CrashLog                                 | 0
+CrashReportLog                           | 0
+CrossInfo                                | 30
+CrossObject                              | 1
+CrystalEnchantInfo                       | 64
+CueOfAdamInfo                            | 5
+CueOfAdamObject                          | 0
+⚠️  WARNING: Critical table CueOfAdamObject has 0 rows
+Currencyexchangeshoplog                  | 0
+DEXBalanceInfo                           | 315
+DSGMemberList                            | 0
+DarkLightInfo                            | 420
+DefaultOptionSetInfo                     | 1
+DeleteChar                               | 0
+DeleteChar_tmp                           | 0
+DermisInfo                               | 7
+DermisObject                             | 0
+⚠️  WARNING: Critical table DermisObject has 0 rows
+DirectiveSet                             | 231
+DonationGuild200501                      | 0
+DonationGuild200607                      | 0
+DonationPersonal200501                   | 4
+DonationPersonal200607                   | 0
+DonationWedding200505                    | 2
+DyePotionInfo                            | 85
+DyePotionObject                          | 0
+⚠️  WARNING: Critical table DyePotionObject has 0 rows
+ETCInfo                                  | 2
+ETCObject                                | 0
+⚠️  WARNING: Critical table ETCObject has 0 rows
+EffectAcidTouch                          | 0
+EffectAftermath                          | 0
+EffectBehemothForceScroll                | 0
+EffectBloodDrain                         | 0
+EffectBonusExp                           | 0
+EffectCarnelianForceScroll               | 0
+EffectChaoticExp                         | 4016
+EffectDetectHidden                       | 0
+EffectExtremeForceScroll                 | 0
+EffectFlare                              | 0
+EffectFuriousIncense                     | 0
+EffectGreyfellForceScroll                | 0
+EffectHoodlumStigma                      | 0
+EffectHyperactiveIncense                 | 0
+EffectImpregnableIncense                 | 0
+EffectItemInfo                           | 91
+EffectItemObject                         | 0
+⚠️  WARNING: Critical table EffectItemObject has 0 rows
+EffectKillAftermath                      | 0
+EffectLight                              | 0
+EffectMirForceScroll                     | 0
+EffectMute                               | 0
+EffectMysteryPotion                      | 0
+EffectOdinForceScroll                    | 0
+EffectPKZoneRegen                        | 0
+EffectParalysis                          | 0
+EffectPetBonusExp                        | 0
+EffectPoison                             | 0
+EffectPoisonousHands                     | 0
+EffectPromotionAngelFlutter              | 0
+EffectPromotionBatWing                   | 0
+EffectPromotionButterflyWing             | 0
+EffectProtectionFromParalysis            | 0
+EffectProtectionFromPoison               | 0
+EffectRankBonusExpBlue                   | 0
+EffectRankBonusExpRed                    | 0
+EffectRestore                            | 0
+EffectSafeForceScroll                    | 0
+EffectSoviusForceScroll                  | 0
+EffectStrengthenIncense                  | 0
+EffectTituosForceScroll                  | 0
+EffectYellowPoisonToCreature             | 0
+EnchantArmorInfo                         | 28
+EnchantMagicInfo                         | 28
+EnchantMeleeInfo                         | 28
+EnemyErase                               | 0
+EtherealChainInfo                        | 13
+EtherealChainObject                      | 0
+⚠️  WARNING: Critical table EtherealChainObject has 0 rows
+Event200501Main                          | 0
+Event200501Recommend                     | 0
+Event200507Main                          | 0
+Event200507Recommend                     | 0
+Event200604                              | 0
+EventBlitzRewardItemInfo                 | 78
+EventComeback                            | 0
+EventComebackSchedule                    | 0
+EventComebackSupplyItem                  | 0
+EventETCInfo                             | 30
+EventETCObject                           | 0
+⚠️  WARNING: Critical table EventETCObject has 0 rows
+EventGiftBoxInfo                         | 75
+EventGiftBoxObject                       | 0
+⚠️  WARNING: Critical table EventGiftBoxObject has 0 rows
+EventGiftBoxRewardItemInfo               | 1428
+EventGiftBoxRewardItemInfo1              | 1434
+EventGiftBoxRewardItemInfo_copy          | 1615
+EventItemCount                           | 0
+EventItemCount2                          | 0
+EventItemInfo                            | 37
+EventItemObject                          | 122
+EventLevelUp                             | 0
+EventLotto                               | 0
+EventNewStart                            | 300
+EventNewStart200801                      | 0
+EventNewStart200805                      | 0
+EventNewStart200807                      | 0
+EventNewStart200809                      | 0
+EventNewStartSchedule                    | 30
+EventNewStartSupplyItem                  | 30
+EventNewbie                              | 10
+EventPresentItemLog                      | 0
+EventPresentItemSchedule                 | 0
+EventQuestAdvance                        | 0
+EventQuestLootingInfo                    | 1318
+EventQuestRewardInfo                     | 21
+EventQuestRewardRecord                   | 0
+EventQuestRewardSchedule                 | 0
+EventQuestStatus                         | 0
+EventStarInfo                            | 119
+EventStarObject                          | 17
+EventTreeInfo                            | 90
+EventTreeObject                          | 0
+⚠️  WARNING: Critical table EventTreeObject has 0 rows
+EventValentine2008                       | 0
+EventWhiteDay2008                        | 0
+EventZoneInfo                            | 2
+FasciaInfo                               | 7
+FasciaObject                             | 0
+⚠️  WARNING: Critical table FasciaObject has 0 rows
+FirstNameInfo                            | 42
+FlagPolePosition                         | 30
+FlagSet                                  | 10
+FlagWarHistory                           | 0
+FlagWarStat                              | 0
+FriendGlobalOption                       | 0
+FriendList                               | 0
+FriendWaitList                           | 0
+GQuestGiveMax                            | 0
+GQuestItemInfo                           | 30
+GQuestItemObject                         | 0
+⚠️  WARNING: Critical table GQuestItemObject has 0 rows
+GQuestSave                               | 0
+GSStringPool                             | 496
+GameServerGroupInfo                      | 4
+GameServerInfo                           | 2
+GatherItemQuestInfo                      | 39
+GiftBoxCount                             | 0
+GloveInfo                                | 61
+GloveObject                              | 1
+GoodsListInfo                            | 301
+GoodsListObject                          | 0
+⚠️  WARNING: Critical table GoodsListObject has 0 rows
+GuildInfo                                | 0
+⚠️  WARNING: Critical table GuildInfo has 0 rows
+GuildMasterChangeLog                     | 0
+GuildMember                              | 0
+GuildRegistrationInfo                    | 0
+⚠️  WARNING: Critical table GuildRegistrationInfo has 0 rows
+GuildUnionInfo                           | 0
+⚠️  WARNING: Critical table GuildUnionInfo has 0 rows
+GuildUnionMember                         | 0
+GuildUnionOffer                          | 0
+GuildVoteDataInfo                        | 0
+⚠️  WARNING: Critical table GuildVoteDataInfo has 0 rows
+GuildVoteInfo                            | 0
+⚠️  WARNING: Critical table GuildVoteInfo has 0 rows
+GuildWarHistory                          | 0
+HarmonicInfo                             | 0
+⚠️  WARNING: Critical table HarmonicInfo has 0 rows
+HeadCount                                | 0
+HellGardenTowerMonsterList               | 200
+HelmInfo                                 | 25
+HelmObject                               | 1
+HolyWaterInfo                            | 3
+HolyWaterObject                          | 0
+⚠️  WARNING: Critical table HolyWaterObject has 0 rows
+INTBalanceInfo                           | 315
+IPAllowFunc                              | 0
+IPAllowInfo                              | 0
+⚠️  WARNING: Critical table IPAllowInfo has 0 rows
+IPBlockInfo                              | 0
+⚠️  WARNING: Critical table IPBlockInfo has 0 rows
+InstanceDoungeonInfo                     | 16
+InstanceDoungeonList                     | 30
+InstantDungeonMonster                    | 143
+ItemClass                                | 210
+ItemGradeRatioInfo                       | 10
+ItemList                                 | 0
+ItemMineInfo                             | 437
+ItemRewardInfo                           | 173
+ItemTraceLog                             | 848
+ItemUseLog                               | 7
+KeyInfo                                  | 22
+KeyObject                                | 0
+⚠️  WARNING: Critical table KeyObject has 0 rows
+KillerListInfo                           | 15
+LarvaInfo                                | 5
+LarvaObject                              | 0
+⚠️  WARNING: Critical table LarvaObject has 0 rows
+LastNameInfo                             | 2444
+LearningItemInfo                         | 9
+LearningItemObject                       | 0
+⚠️  WARNING: Critical table LearningItemObject has 0 rows
+LevelWarHistory                          | 296
+LevelWarRewardItemInfo                   | 300
+LevelWarZoneInfo                         | 4
+Lilith2SeriesLog                         | 0
+LilithSeriesLog                          | 0
+LogUserInfo                              | 0
+⚠️  WARNING: Critical table LogUserInfo has 0 rows
+LoginData                                | 0
+LoginPayType                             | 0
+LoginPlayerData                          | 1458
+LogoutPlayerData                         | 76
+LuckInfo                                 | 45
+LuckyBagCount                            | 0
+LuckyBagInfo                             | 4
+LuckyBagObject                           | 0
+⚠️  WARNING: Critical table LuckyBagObject has 0 rows
+MaceInfo                                 | 30
+MaceObject                               | 0
+⚠️  WARNING: Critical table MaceObject has 0 rows
+MagazineInfo                             | 24
+MagazineObject                           | 0
+⚠️  WARNING: Critical table MagazineObject has 0 rows
+MapleEvent                               | 0
+MasterLairInfo                           | 4
+MeetNPCQuestInfo                         | 0
+⚠️  WARNING: Critical table MeetNPCQuestInfo has 0 rows
+MenegrothDoungeonTrapInfo                | 216
+Messages                                 | 0
+MiddleNameInfo                           | 222
+MineInfo                                 | 5
+MineObject                               | 0
+⚠️  WARNING: Critical table MineObject has 0 rows
+MiniGameQuestInfo                        | 6
+MiniGameScores                           | 0
+MittenInfo                               | 7
+MittenObject                             | 0
+⚠️  WARNING: Critical table MittenObject has 0 rows
+MixingItemInfo                           | 38
+MixingItemObject                         | 0
+⚠️  WARNING: Critical table MixingItemObject has 0 rows
+MofusLog                                 | 0
+MofusPowerPoint                          | 0
+MoneyInfo                                | 3
+MoneyObject                              | 0
+⚠️  WARNING: Critical table MoneyObject has 0 rows
+MoneyTraceLog                            | 0
+MonsterInfo                              | 1032
+MonsterInfo1                             | 1032
+MonsterInfo_copy                         | 1005
+MonsterKillLog                           | 0
+MonsterKillQuestInfo                     | 63
+MoonCardInfo                             | 17
+MoonCardObject                           | 0
+⚠️  WARNING: Critical table MoonCardObject has 0 rows
+MotorcycleInfo                           | 12
+MotorcycleObject                         | 0
+⚠️  WARNING: Critical table MotorcycleObject has 0 rows
+NPC                                      | 616
+NPC123                                   | 634
+NPC_copy                                 | 622
+NameChange                               | 0
+NecklaceInfo                             | 66
+NecklaceObject                           | 0
+⚠️  WARNING: Critical table NecklaceObject has 0 rows
+NewWarLog                                | 0
+NewYearEvent                             | 2
+NicknameBook                             | 10
+NicknameIndex                            | 0
+NonPKServerList                          | 0
+OlympicStat                              | 0
+OpCreate                                 | 722
+OptionClassInfo                          | 38
+OptionInfo                               | 271
+OptionInfo2                              | 1454
+Ousters                                  | 1
+OustersArmsbandInfo                      | 66
+OustersArmsbandObject                    | 0
+⚠️  WARNING: Critical table OustersArmsbandObject has 0 rows
+OustersBootsInfo                         | 25
+OustersBootsObject                       | 0
+⚠️  WARNING: Critical table OustersBootsObject has 0 rows
+OustersChakramInfo                       | 32
+OustersChakramObject                     | 0
+⚠️  WARNING: Critical table OustersChakramObject has 0 rows
+OustersCircletInfo                       | 63
+OustersCircletObject                     | 0
+⚠️  WARNING: Critical table OustersCircletObject has 0 rows
+OustersCoatInfo                          | 26
+OustersCoatObject                        | 0
+⚠️  WARNING: Critical table OustersCoatObject has 0 rows
+OustersEXPBalanceInfo                    | 300
+OustersHarmonicPendentInfo               | 1
+OustersHarmonicPendentObject             | 0
+⚠️  WARNING: Critical table OustersHarmonicPendentObject has 0 rows
+OustersPendentInfo                       | 70
+OustersPendentObject                     | 0
+⚠️  WARNING: Critical table OustersPendentObject has 0 rows
+OustersRingInfo                          | 70
+OustersRingObject                        | 0
+⚠️  WARNING: Critical table OustersRingObject has 0 rows
+OustersSkillSave                         | 0
+OustersStoneInfo                         | 165
+OustersStoneObject                       | 0
+⚠️  WARNING: Critical table OustersStoneObject has 0 rows
+OustersSummonItemInfo                    | 14
+OustersSummonItemObject                  | 0
+⚠️  WARNING: Critical table OustersSummonItemObject has 0 rows
+OustersTunningItemInfo                   | 216
+OustersTunningItemObject                 | 0
+⚠️  WARNING: Critical table OustersTunningItemObject has 0 rows
+OustersWingItemInfo                      | 4
+OustersWingItemObject                    | 0
+⚠️  WARNING: Critical table OustersWingItemObject has 0 rows
+OustersWristletInfo                      | 90
+OustersWristletObject                    | 0
+⚠️  WARNING: Critical table OustersWristletObject has 0 rows
+PCRoomIPInfo                             | 0
+⚠️  WARNING: Critical table PCRoomIPInfo has 0 rows
+PCRoomInfo                               | 0
+⚠️  WARNING: Critical table PCRoomInfo has 0 rows
+PCRoomInfo_20081128                      | 0
+PCRoomLottoObject                        | 0
+⚠️  WARNING: Critical table PCRoomLottoObject has 0 rows
+PCRoomPayList                            | 0
+PCRoomUserInfo                           | 0
+⚠️  WARNING: Critical table PCRoomUserInfo has 0 rows
+PKServerList                             | 0
+PKZoneInfo                               | 3
+PayEventLog                              | 0
+PayItemInfo                              | 0
+⚠️  WARNING: Critical table PayItemInfo has 0 rows
+PayItemInfo11                            | 20
+PayLog                                   | 136
+PayTotal                                 | 0
+PersonaInfo                              | 7
+PersonaObject                            | 0
+⚠️  WARNING: Critical table PersonaObject has 0 rows
+PetAttrBalanceInfo                       | 1830
+PetAttrInfo                              | 32
+PetEnchantItemInfo                       | 53
+PetEnchantItemObject                     | 5
+PetEnchantOptionRatioInfo                | 5
+PetEnchantOptionRatioInfo2               | 3
+PetEnchantOptionRatioInfo3               | 3
+PetExpInfo                               | 122
+PetFoodInfo                              | 24
+PetFoodObject                            | 0
+⚠️  WARNING: Critical table PetFoodObject has 0 rows
+PetItemInfo                              | 34
+PetItemInfo22                            | 33
+PetItemObject                            | 1
+PetMixingLog                             | 0
+PetTypeInfo                              | 33
+Player                                   | 4
+Player-old                               | ERROR
+PlayerJoinIP                             | 0
+Player_2qu                               | 0
+Player_IMI                               | 0
+Player_list                              | 0
+Player_old                               | 5780
+Player_tmp                               | 0
+PotionInfo                               | 19
+PotionObject                             | 0
+⚠️  WARNING: Critical table PotionObject has 0 rows
+ProxyIP                                  | 6
+PupaInfo                                 | 8
+PupaObject                               | 0
+⚠️  WARNING: Critical table PupaObject has 0 rows
+QuestItemInfo                            | 16
+QuestItemObject                          | 0
+⚠️  WARNING: Critical table QuestItemObject has 0 rows
+RaceWarHistory                           | 8
+RaceWarPCLimit                           | 0
+RaceWarPCList                            | 0
+RankBonusData                            | 0
+RankBonusInfo                            | 82
+RankEXPInfo                              | 300
+RankEXPInfo_copy                         | 300
+RankGemData                              | 8
+RankGemData.1                            | ERROR
+RankGemInfo                              | 259
+RankGemObject                            | 0
+⚠️  WARNING: Critical table RankGemObject has 0 rows
+RankGemRemoveLog                         | 4
+RankGemSlotInfo                          | 56
+RankGemUseLog                            | 6
+RareEnchantInfo                          | 40
+RedistributeAttr50Count                  | 10
+RegenZonePosition                        | 8
+ReinforceRegisterInfo                    | 0
+⚠️  WARNING: Critical table ReinforceRegisterInfo has 0 rows
+RelicInfo                                | 2
+RelicObject                              | 0
+⚠️  WARNING: Critical table RelicObject has 0 rows
+ResurrectItemCount                       | 0
+ResurrectItemInfo                        | 2
+ResurrectItemObject                      | 0
+⚠️  WARNING: Critical table ResurrectItemObject has 0 rows
+RingInfo                                 | 74
+RingObject                               | 5
+SGInfo                                   | 21
+SGObject                                 | 1
+SMGInfo                                  | 21
+SMGObject                                | 2
+SMSAddressBook                           | 0
+SMSItemInfo                              | 9
+SMSItemObject                            | 0
+⚠️  WARNING: Critical table SMSItemObject has 0 rows
+SRInfo                                   | 32
+SRObject                                 | 1
+SSStringPool                             | 10
+STRBalanceInfo                           | 315
+SanttisiMonsterList                      | 10
+Script                                   | 1413
+SerumInfo                                | 8
+SerumObject                              | 0
+⚠️  WARNING: Critical table SerumObject has 0 rows
+ShieldInfo                               | 25
+ShieldObject                             | 1
+ShoesInfo                                | 60
+ShoesObject                              | 0
+⚠️  WARNING: Critical table ShoesObject has 0 rows
+ShopTemplate                             | 521
+ShoulderArmorInfo                        | 7
+ShoulderArmorObject                      | 0
+⚠️  WARNING: Critical table ShoulderArmorObject has 0 rows
+ShrineInfo                               | 12
+SkillBalance                             | 1326
+SkillBalance2                            | 509
+SkillBookInfo                            | 175
+SkillBookObject                          | 0
+⚠️  WARNING: Critical table SkillBookObject has 0 rows
+SkillBookObject_copy                     | 26868
+SkillDomainInfo                          | 1156
+SkillSave                                | 140
+SkillTreeInfo                            | 540
+SkullInfo                                | 88
+SkullObject                              | 0
+⚠️  WARNING: Critical table SkullObject has 0 rows
+Slang                                    | 0
+Slayer                                   | 10
+SlayerPortalItemInfo                     | 5
+SlayerPortalItemObject                   | 0
+⚠️  WARNING: Critical table SlayerPortalItemObject has 0 rows
+SlayerTunningItemInfo                    | 302
+SlayerTunningItemObject                  | 0
+⚠️  WARNING: Critical table SlayerTunningItemObject has 0 rows
+SlayerWeaponRewardInfo                   | 63
+SpecialEvent                             | 0
+SpeedHackLog                             | 0
+SpeedHackPlayer                          | 0
+SubInventoryInfo                         | 3
+SubInventoryObject                       | 0
+⚠️  WARNING: Critical table SubInventoryObject has 0 rows
+SweeperBonusInfo                         | 12
+SweeperInfo                              | 12
+SweeperObject                            | 3276
+SweeperOwnerInfo                         | 12
+SweeperSetInfo                           | 12
+SwordInfo                                | 32
+SwordObject                              | 0
+⚠️  WARNING: Critical table SwordObject has 0 rows
+TaoZhuangGroupO                          | 60
+TaoZhuangGroupS                          | 60
+TaoZhuangGroupV                          | 60
+TestClientUser                           | 1032
+TimeLimitItems                           | 229
+TimePeriodSchdule                        | 32
+TmallListInfo                            | 132
+TmallListInfolog                         | 3
+TradeLog                                 | 0
+TrapItemInfo                             | 20
+TrapItemObject                           | 0
+⚠️  WARNING: Critical table TrapItemObject has 0 rows
+Triggers                                 | 3022
+TrouserInfo                              | 50
+TrouserObject                            | 0
+⚠️  WARNING: Critical table TrouserObject has 0 rows
+UnderRegPlayer                           | 0
+UnderRegPlayertmp                        | 0
+UnderworldEvent                          | 0
+UniqueItemInfo                           | 49
+UseGiftBoxLog                            | 5
+UserIPInfo                               | 0
+⚠️  WARNING: Critical table UserIPInfo has 0 rows
+UserStat                                 | 2
+UserStatus                               | 0
+VSPMInfo                                 | 0
+⚠️  WARNING: Critical table VSPMInfo has 0 rows
+VampEXPBalanceInfo                       | 300
+Vampire                                  | 9
+VampireAmuletInfo                        | 70
+VampireAmuletObject                      | 0
+⚠️  WARNING: Critical table VampireAmuletObject has 0 rows
+VampireBraceletInfo                      | 64
+VampireBraceletObject                    | 0
+⚠️  WARNING: Critical table VampireBraceletObject has 0 rows
+VampireCoatInfo                          | 48
+VampireCoatObject                        | 0
+⚠️  WARNING: Critical table VampireCoatObject has 0 rows
+VampireCoupleRingInfo                    | 2
+VampireCoupleRingObject                  | 0
+⚠️  WARNING: Critical table VampireCoupleRingObject has 0 rows
+VampireETCInfo                           | 3
+VampireETCObject                         | 0
+⚠️  WARNING: Critical table VampireETCObject has 0 rows
+VampireEarringInfo                       | 66
+VampireEarringObject                     | 0
+⚠️  WARNING: Critical table VampireEarringObject has 0 rows
+VampireNecklaceInfo                      | 66
+VampireNecklaceObject                    | 0
+⚠️  WARNING: Critical table VampireNecklaceObject has 0 rows
+VampirePortalItemInfo                    | 24
+VampirePortalItemObject                  | 0
+⚠️  WARNING: Critical table VampirePortalItemObject has 0 rows
+VampireRingInfo                          | 74
+VampireRingObject                        | 0
+⚠️  WARNING: Critical table VampireRingObject has 0 rows
+VampireSkillSave                         | 22
+VampireTunningItemInfo                   | 170
+VampireTunningItemObject                 | 0
+⚠️  WARNING: Critical table VampireTunningItemObject has 0 rows
+VampireWeaponInfo                        | 40
+VampireWeaponObject                      | 0
+⚠️  WARNING: Critical table VampireWeaponObject has 0 rows
+VampireWingItemInfo                      | 4
+VampireWingItemObject                    | 0
+⚠️  WARNING: Critical table VampireWingItemObject has 0 rows
+WarItemInfo                              | 7
+WarItemObject                            | 22068
+WarScheduleInfo                          | 43
+WaterInfo                                | 7
+WaterObject                              | 0
+⚠️  WARNING: Critical table WaterObject has 0 rows
+WayPointInfo                             | 184
+WeatherInfo                              | 12
+WebLogin                                 | 0
+WebMarketKey                             | 0
+WebTemp                                  | 0
+WeekItemGive                             | 4
+WeekItemInfo                             | 14
+WeekItemListObject                       | 22
+WorldDBInfo                              | 4
+WorldInfo                                | 1
+YellowDropLog                            | 0
+ZoneEffectInfo                           | 78
+ZoneGroupInfo                            | 2
+ZoneInfo                                 | 230
+ZoneTriggers                             | 122
+bill                                     | 0
+loginerror                               | 0
+loginlog                                 | 0
+newlimit                                 | 0
+newlog                                   | 0
+p_admin                                  | 2
+p_class                                  | 4
+p_file                                   | 69
+p_input                                  | 19
+p_jiaoyi                                 | 0
+p_limits                                 | 21
+p_liuyan                                 | 0
+p_log                                    | 1465
+p_message                                | 0
+p_news                                   | 4
+p_role                                   | 3
+p_users                                  | 0
+pdposelog                                | 96338
+pdsweeplog                               | 0
+playerAgree                              | 0
+player_2003                              | 0
+shopbuyrecord                            | 0
+shortlog                                 | 0
+ssk_admins                               | 3
+ssk_bumen                                | 2
+ssk_class                                | 182
+ssk_email                                | 2
+ssk_files                                | 79
+ssk_juese                                | 2
+ssk_log                                  | 957
+ssk_module                               | 47
+ssk_users                                | 1
+swapjob                                  | 249
+sweepjflog                               | 0
+sweeppetlog                              | 4290
+tmp_PlayerID                             | 0
+uds_msg                                  | 0
+userinfo                                 | 0
+userwupin                                | 0
+usewupinlog                              | 0
+
+Critical InfoManager Tables Check:
+-----------------------------------
+✓ SwordInfo: 32 rows
+✓ TrouserInfo: 50 rows
+✓ SerumInfo: 8 rows
+✓ VampireETCInfo: 3 rows
+✓ ZoneInfo: 230 rows
+✓ MonsterInfo: 1032 rows
+✗ ItemInfo: MISSING
